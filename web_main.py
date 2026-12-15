@@ -98,7 +98,7 @@ def step(rgba, w, h, k, t=None):
     new_tab = practice.tab != state["tab"]
     state["tab"] = practice.tab
     if practice.tab != "Coach":
-        live = practice.live(t)
+        live = practice.tab == "Timer" and practice.showing_live(t)
         im = screen.compose(coach, None, None, now, k, web=True, t=t)
         # while the timer runs only the number changes: send just its band after the first frame
         band = (app.LIVE_Y - 160, app.LIVE_Y + 240) if live and state["live"] and not new_tab else None
@@ -224,6 +224,7 @@ def click(x, y):
 def press(x, y, t):
     """A finger goes down. True if the timer takes it (hold to start, or a stop); False for a tap on a button."""
     tm = practice.timer
+    state["swiping"] = False
     if practice.tab != "Timer":
         if practice.tab == "Coach":
             if not coach.sheet["open"]:
@@ -245,12 +246,25 @@ def press(x, y, t):
     return True
 
 
+def finger_moved(dx, dy):
+    """The finger the timer took is moving: once it's clearly a swipe, stop holding (no red flash, no start)."""
+    tm = practice.timer
+    if tm.state in ("holding", "inspect_hold") and max(abs(dx), abs(dy)) > 40:
+        tm.state = "idle" if tm.state == "holding" else "inspect"
+        state["swiping"] = True
+        practice.rev += 1
+
+
 def lift(dx, dy, t):
     """The finger the timer took comes up after moving (dx, dy) layout units: a swipe, or let go to start."""
     tm = practice.timer
     far = max(abs(dx), abs(dy)) > 80
-    if tm.state in ("holding", "inspect_hold") and far:
-        tm.state = "idle" if tm.state == "holding" else "inspect"
+    swiping = state.pop("swiping", False)
+    if swiping and not far:
+        return  # moved a little, then let go: nothing
+    if swiping or (tm.state in ("holding", "inspect_hold") and far):
+        if tm.state in ("holding", "inspect_hold"):
+            tm.state = "idle" if tm.state == "holding" else "inspect"
         horizontal = abs(dx) > abs(dy)
         practice.swipe(("left" if dx < 0 else "right") if horizontal else ("down" if dy > 0 else "up"))
     else:

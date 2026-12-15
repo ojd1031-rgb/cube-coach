@@ -294,7 +294,8 @@ ui.addEventListener("pointerdown", e => {
            timer: !!py.globals.get("press")(x, y, performance.now()) };
 });
 ui.addEventListener("pointermove", e => {
-  if (!down || !py || down.timer) return;
+  if (!down || !py) return;
+  if (down.timer) { py.globals.get("finger_moved")((e.clientX - down.x) / kc, (e.clientY - down.y) / kc); return; }
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
   if (!down.moved) return;
   const now = performance.now(), step = (e.clientY - down.last) / kc;

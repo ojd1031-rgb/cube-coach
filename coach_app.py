@@ -1396,6 +1396,7 @@ SORTS = ("Newest", "Oldest", "Fastest", "Slowest")
 FILTERS = ("All", "+2", "DNF", "Notes")
 SHOWS = ("0.01", "Seconds", "Hidden")
 LIVE = ("holding", "ready", "inspect", "inspect_hold", "running")
+HOLD_SHOW = 150  # ms a finger must rest before the timer screen shows it's holding
 
 
 
@@ -1624,6 +1625,14 @@ class Practice:
 
     def live(self, t):
         return self.timer.phase(t) in LIVE
+
+    def showing_live(self, t):
+        """Whether the screen should switch to the bare number. A fresh hold waits a moment first (0.15 s), so a tap
+        or the start of a swipe doesn't flash the screen red."""
+        tm = self.timer
+        if tm.state in ("holding", "inspect_hold") and t - tm.t0 < HOLD_SHOW and tm.phase(t) != "ready":
+            return tm.state == "inspect_hold"  # inspection is already showing its countdown
+        return self.live(t)
 
     def solves(self):
         return self.store.solves()
@@ -1973,7 +1982,7 @@ class Practice:
     def draw(self, k, t):
         """The picture for the current tab and where its buttons are. Returns the same picture object when
         nothing changed, so the window can skip showing it again."""
-        if self.tab == "Timer" and self.live(t):
+        if self.tab == "Timer" and self.showing_live(t):
             for b in self.timer.beeps(t):
                 self.effects.append(("beep", b))
             self.key, self.buttons = None, {}
