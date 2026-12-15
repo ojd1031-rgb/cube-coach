@@ -10,356 +10,50 @@
 <meta name="apple-mobile-web-app-title" content="Cube Coach">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/PlusJakartaSans-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/PlusJakartaSans-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="fonts/PlusJakartaSans-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="app.css">
 <title>Cube Coach</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #f2f2f7; overflow: hidden; touch-action: none;
-               -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #stage { position: absolute; transform-origin: 0 0; }
-  #cam { position: absolute; object-fit: cover; transform: scaleX(-1); background: #e9e9ef; }
-  #ui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-  #clip { position: absolute; border: 0; display: none; background: #f2f2f7; }
-  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-         gap: 14px; color: #55555c; font: 600 17px system-ui, sans-serif; text-align: center; padding: 24px;
-         background: #f2f2f7; }
-  #msg b { color: #1c1c1e; font-size: 28px; font-weight: 800; }
-  #bar { width: 220px; height: 6px; border-radius: 3px; background: #e1e1e8; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 0; background: #4f46e5; transition: width .3s; }
-  #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
-          gap: 10px; background: #f2f2f7; color: #1c1c1e; font: 800 24px system-ui, sans-serif; text-align: center; }
-  #turn span { color: #55555c; font: 600 16px system-ui, sans-serif; }
-  @media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) { #turn { display: flex; } }
-</style>
 </head>
 <body>
-<div id="stage">
-  <video id="cam" playsinline muted autoplay></video>
-  <canvas id="ui"></canvas>
-  <iframe id="clip" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-</div>
-<div id="msg"><b>Cube Coach</b><span id="status">Loading…</span><div id="bar"><i></i></div>
-  <span style="font-size:13px;color:#6c6c74">The first start downloads about 30 MB. After that it opens fast, even offline.</span></div>
+<section id="timer" class="tab on">
+  <button id="sess" class="btn white chrome" data-act="sessions"></button>
+  <div id="scr" class="card chrome"></div>
+  <div id="mid">
+    <div id="sl-left" class="slide">New scramble</div>
+    <div id="sl-right" class="slide">Delete</div>
+    <div id="sl-up" class="slide">+2 / DNF</div>
+    <div id="sl-down" class="slide">Details</div>
+    <div id="time">0.00</div>
+    <div id="live-note"></div>
+    <div id="bar" class="card chrome"></div>
+  </div>
+  <div class="chrome">
+    <div id="hint"></div>
+    <div id="nums" class="card"><div id="net"></div><div id="rows"></div></div>
+  </div>
+</section>
+<section id="times" class="tab scroll"><div id="thead"></div><div id="tgrid" class="grid"></div></section>
+<section id="stats" class="tab scroll"></section>
+<section id="sessions" class="tab scroll"></section>
+<section id="coach" class="tab">
+  <div id="stage"><video id="cam" playsinline muted autoplay></video><canvas id="ui"></canvas>
+    <iframe id="clip" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+  <div id="cmsg"><b>Coach</b><span id="cstatus">Loading…</span><div id="cbar"><i></i></div>
+    <span style="font-size:13px;color:var(--faint)">The first time downloads about 30 MB. After that it opens fast, even offline.</span></div>
+</section>
+<nav id="tabbar">
+  <button data-tab="Timer" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.6" r="7.6"/><path d="M12 13.6V9.2M12 13.6l3 2.4M9.2 2.8h5.6"/></svg>Timer</button>
+  <button data-tab="Times"><svg viewBox="0 0 24 24"><path d="M3.6 6h16.8M3.6 12h16.8M3.6 18h10.8"/></svg>Times</button>
+  <button data-tab="Stats"><svg viewBox="0 0 24 24"><path d="M5.6 20v-7.2M12 20V4M18.4 20v-10.8"/></svg>Stats</button>
+  <button data-tab="Sessions"><svg viewBox="0 0 24 24"><rect x="3.2" y="4.8" width="17.6" height="14.8" rx="2"/><path d="M3.2 10h17.6"/></svg>Sessions</button>
+  <button data-tab="Coach"><svg viewBox="0 0 24 24"><rect x="2.8" y="7.6" width="18.4" height="12.4" rx="2"/><circle cx="12" cy="13.8" r="3.4"/><path d="M8.6 7.6l1.8-3.2h3.2l1.8 3.2"/></svg>Coach</button>
+</nav>
+<div id="pop"></div>
+<div id="toast"></div>
 <div id="turn">Hold your phone upright<span>Cube Coach is laid out for the phone held straight up.</span></div>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
-<script>
-let W = 900, H = 1740, CAM = [20, 132, 880, 792];  // the layout's size and camera box (read from Python at start)
-const FILES = ["cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
-               "zbll.json", "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf",
-               "fonts/PlusJakartaSans-Bold.ttf", "fonts/PlusJakartaSans-ExtraBold.ttf"];
-const SAVED = ["settings.json", "vault.json", "times.json"];  // kept on the phone between visits
-const $ = id => document.getElementById(id);
-const stage = $("stage"), cam = $("cam"), ui = $("ui"), clipFrame = $("clip"), ctx = ui.getContext("2d");
-const grab = document.createElement("canvas"), gctx = grab.getContext("2d", { willReadFrequently: true });
-const test = new URLSearchParams(location.search).get("test");  // ?test=picture.jpg: use a still picture as the camera
-let py, kc = 1, kpx = 1, source = null, playing = null, stream = null, starting = false, camFailed = false;
-
-function status(text, frac) { $("status").textContent = text; if (frac != null) $("bar").firstChild.style.width = (frac * 100) + "%"; }
-
-// the phone's safe area: what the Dynamic Island, rounded corners and home bar leave free
-const probe = document.createElement("div");
-probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:" +
-  "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
-document.body.appendChild(probe);
-function insets() {
-  const cs = getComputedStyle(probe), inset = n => parseFloat(cs["padding" + n]) || 0;
-  return { l: inset("Left"), r: inset("Right"), t: inset("Top"), b: inset("Bottom") };
-}
-function screenShape() {  // the layout height that fills this phone exactly, and the room to keep for the home bar
-  const { l, r, t, b } = insets(), k0 = (innerWidth - l - r) / W;
-  // the tab bar sits just above the home bar line (about 8 points from the bottom edge), as iPhone apps do
-  return { h: Math.round((innerHeight - t) / k0), bottom: Math.max(0, b - 26) / k0 };
-}
-function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx): the full width, from under the top inset
-  // down to the very bottom (the layout itself keeps the tab bar above the home bar)
-  const { l, r, t } = insets();
-  const aw = innerWidth - l - r, ah = innerHeight - t;
-  kc = Math.min(aw / W, ah / H);
-  kpx = Math.min(1, Math.round(kc * devicePixelRatio * 100) / 100);
-  Object.assign(stage.style, { width: W * kc + "px", height: H * kc + "px",
-    left: l + (aw - W * kc) / 2 + "px", top: t + Math.max(0, ah - H * kc) + "px" });  // any spare room goes on top
-  Object.assign(cam.style, { left: CAM[0] * kc + "px", top: CAM[1] * kc + "px", width: (CAM[2] - CAM[0]) * kc + "px",
-    height: (CAM[3] - CAM[1]) * kc + "px", borderRadius: 26 * kc + "px" });
-}
-let shape = null, reshapeTimer = null;
-function reshape() {  // if the usable screen changed shape since the layout was made, lay out again to fill it
-  if (!py || !shape) { fit(); return; }
-  const now = screenShape();
-  if (Math.abs(now.h - shape.h) > 6 || Math.abs(now.bottom - shape.bottom) > 4) {
-    shape = now;
-    [W, H, ...CAM] = py.globals.get("relayout")(now.h, now.bottom).toJs();
-  }
-  fit();
-}
-addEventListener("resize", () => { clearTimeout(reshapeTimer); reshapeTimer = setTimeout(reshape, 250); fit(); });
-addEventListener("orientationchange", () => setTimeout(reshape, 300));  // the safe area settles a moment after turning
-
-async function startCamera() {
-  if (test) {
-    const img = new Image(); img.src = test; await img.decode();
-    source = { el: img, w: img.naturalWidth, h: img.naturalHeight };
-    cam.poster = test;
-    return;
-  }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false,
-      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
-    cam.srcObject = stream;
-    await cam.play();
-    source = { el: cam };
-  } catch (e) {
-    camFailed = true;  // don't ask again every frame; try again next time the Coach tab opens
-    if (py) py.globals.get("camera_failed")(String(e.name || e.message));
-  }
-}
-
-async function setCamera(on) {  // the camera only runs on the Coach tab
-  if (test) { if (on && !source) await startCamera(); return; }
-  if (!on) camFailed = false;
-  if (on && !stream && !starting && !camFailed) {
-    starting = true; await startCamera(); starting = false;
-  } else if (!on && stream) {
-    stream.getTracks().forEach(tr => tr.stop());
-    stream = null; cam.srcObject = null; source = null;
-  }
-}
-
-// ---- things the timer tabs ask the page to do
-let actx = null;
-function unlockAudio() {  // phones only allow sound after a touch
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {}
-}
-function beep(n) {
-  if (!actx) return;
-  const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.value = n === 8 ? 880 : 1175; g.gain.value = 0.25;
-  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.18);
-}
-let syncDue = Date.now() + 1500, syncing = false, lastSync = 0;
-function effects(list) {
-  for (const ef of JSON.parse(list)) {
-    if (ef[0] === "ask") {
-      const ans = prompt(ef[2], ef[3]);
-      py.globals.get("answer")(ef[1], ans);
-    } else if (ef[0] === "copy") navigator.clipboard?.writeText(ef[1]).catch(() => {});
-    else if (ef[0] === "beep") beep(ef[1]);
-    else if (ef[0] === "sync") syncDue = Date.now();
-    else if (ef[0] === "sync_soon") syncDue = Date.now();  // right after every solve
-  }
-}
-
-// ---- sync through a private GitHub gist (the PC app does the same in gist_sync.py)
-const GIST_DESC = "Cube Coach times", GIST_FILE = "times.json";
-async function gh(method, path, key, body) {
-  const url = path.startsWith("http") ? path : "https://api.github.com" + path;
-  const r = await fetch(url, { method, cache: "no-store", body: body ? JSON.stringify(body) : undefined,
-    headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
-  if (r.status === 401) throw new Error("The sync key doesn't work. Make a new one and add it again.");
-  if (r.status === 404) { const e = new Error("gone"); e.gone = true; throw e; }
-  if (r.status === 403) throw new Error("The sync key can't use gists. Give it Gists: Read and write.");
-  if (!r.ok) throw new Error("GitHub said " + r.status + ". Try again later.");
-  return path.startsWith("http") ? r.text() : r.json();
-}
-async function pull(key, id) {
-  const g = await gh("GET", "/gists/" + id, key), f = g.files && g.files[GIST_FILE];
-  if (!f) return null;
-  return f.truncated ? gh("GET", f.raw_url, key) : f.content;
-}
-async function findGist(key) {
-  for (let page = 1; page <= 10; page++) {
-    const gs = await gh("GET", `/gists?per_page=100&page=${page}`, key);
-    for (const g of gs) if (g.description === GIST_DESC && g.files[GIST_FILE]) return g.id;
-    if (gs.length < 100) return null;
-  }
-  return null;
-}
-async function sync() {
-  const info = py.globals.get("sync_info")().toJs({ dict_converter: Object.fromEntries });
-  if (!info.key) return;
-  syncing = true; lastSync = Date.now();
-  try {
-    let id = info.gist, remote = null;
-    if (id) { try { remote = await pull(info.key, id); } catch (e) { if (!e.gone) throw e; id = null; } }
-    if (!id) { id = await findGist(info.key); if (id) remote = await pull(info.key, id); }
-    const local = py.globals.get("sync_merge")(remote || "");
-    if (!id) {
-      const g = await gh("POST", "/gists", info.key, { description: GIST_DESC, public: false, files: { [GIST_FILE]: { content: local } } });
-      id = g.id;
-    } else if (local !== remote) {
-      await gh("PATCH", "/gists/" + id, info.key, { files: { [GIST_FILE]: { content: local } } });
-    }
-    py.globals.get("sync_done")(id, null);
-  } catch (e) {
-    py.globals.get("sync_done")(null, e instanceof TypeError ? "No internet. Your times are safe here and will sync later."
-      : e.gone ? "The sync key can't use gists. Give it Gists: Read and write." : e.message);
-  }
-  syncing = false;
-}
-document.addEventListener("visibilitychange", () => {
-  if (!py) return;
-  if (document.visibilityState === "hidden") { save(); if (syncDue) { syncDue = 0; sync(); } }
-  else syncDue = Date.now();  // back in the app: pick up solves done on the PC
-});
-
-function frame() {  // the newest camera picture, at most 1280 wide (what the PC webcam gives)
-  if (!source) return null;
-  const vw = source.w || cam.videoWidth, vh = source.h || cam.videoHeight;
-  if (!vw || !vh) return null;
-  const s = Math.min(1, 960 / Math.max(vw, vh));  // the reader works at 640 anyway: grabbing less is faster
-  const w = Math.round(vw * s), h = Math.round(vh * s);
-  if (grab.width !== w || grab.height !== h) { grab.width = w; grab.height = h; }
-  gctx.drawImage(source.el, 0, 0, w, h);
-  return { data: gctx.getImageData(0, 0, w, h).data, w, h };
-}
-
-function save() {  // copy settings and the vault out of Python's files into the phone's storage
-  for (const name of SAVED) {
-    try { localStorage.setItem("cc:" + name, py.FS.readFile(name, { encoding: "utf8" })); } catch (e) {}
-  }
-}
-
-function showClip(clip) {
-  const key = clip ? clip.get("id") + ":" + clip.get("start") : null;
-  if (clip) {
-    const b = clip.get("box").toJs();
-    Object.assign(clipFrame.style, { display: "block", left: b[0] * kc + "px", top: b[1] * kc + "px",
-      width: (b[2] - b[0]) * kc + "px", height: (b[3] - b[1]) * kc + "px", borderRadius: 14 * kc + "px" });
-  } else clipFrame.style.display = "none";
-  if (key !== playing) {
-    clipFrame.src = clip ? `https://www.youtube-nocookie.com/embed/${clip.get("id")}?start=${clip.get("start")}` +
-      "&autoplay=1&playsinline=1&rel=0&modestbranding=1" : "about:blank";
-    playing = key;
-  }
-}
-
-let saved = -1, wake = null;  // wake(): a touch ends the idle wait at once, so the screen answers straight away
-async function loop() {
-  const step = py.globals.get("step");
-  for (;;) {
-    const f = frame();
-    let r;
-    try {
-      r = step(f ? f.data : null, f ? f.w : 0, f ? f.h : 0, kpx, performance.now());
-    } catch (e) {
-      console.error(e); status("Something went wrong: " + e.message); $("msg").style.display = "flex"; return;
-    }
-    const img = r.get("img");
-    if (img) {  // the whole picture, or just a band of it (the running time, the camera part)
-      const w = r.get("w"), h = r.get("h"), buf = img.getBuffer("u8clamped");
-      if (!r.get("part") && (ui.width !== w || ui.height !== h)) { ui.width = w; ui.height = h; }
-      let data;
-      try { data = new ImageData(buf.data, w, h); } catch (e) { data = new ImageData(new Uint8ClampedArray(buf.data), w, h); }
-      ctx.putImageData(data, r.get("x"), r.get("y"));
-      buf.release(); img.destroy();
-    }
-    const clip = r.get("clip"); showClip(clip); if (clip) clip.destroy();
-    cam.style.visibility = r.get("camera") ? "visible" : "hidden";
-    const camOn = r.get("camera_on"), live = r.get("live"), rev = r.get("saved"), fx = r.get("effects");
-    r.destroy();
-    setCamera(camOn);
-    if (rev !== saved) { saved = rev; save(); }
-    if (fx !== "[]") effects(fx);
-    if (!syncDue && Date.now() - lastSync > 300000) syncDue = Date.now();  // every 5 minutes
-    if (syncDue && !syncing && !live && Date.now() >= syncDue && navigator.onLine !== false) { syncDue = 0; sync(); }
-    // in step with the screen's refresh while something moves; a gentle pace otherwise
-    await new Promise(res => {
-      if (live || (camOn && f)) requestAnimationFrame(() => res());
-      else { const id = setTimeout(res, 40); wake = () => { clearTimeout(id); wake = null; res(); }; }
-    });
-  }
-}
-
-// taps and drags, in layout units; on the timer a finger down is "hold to get ready"
-let down = null;
-function layout(e) { const rect = ui.getBoundingClientRect(); return [(e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc]; }
-let flingId = 0;
-function fling(v) {  // v: layout units per ms
-  const id = ++flingId;
-  let last = performance.now();
-  const go = now => {
-    if (id !== flingId) return;
-    const dt = Math.min(40, now - last); last = now;
-    py.globals.get("drag")(v * dt);
-    v *= Math.pow(0.95, dt / 16);
-    if (wake) wake();
-    if (Math.abs(v) > 0.02) requestAnimationFrame(go);
-  };
-  requestAnimationFrame(go);
-}
-ui.addEventListener("pointerdown", e => {
-  if (!py) return;
-  flingId++;  // a touch stops a fling
-  setTimeout(() => wake && wake(), 0);
-  unlockAudio();
-  const [x, y] = layout(e);
-  down = { x: e.clientX, y: e.clientY, last: e.clientY, moved: false, acc: 0,
-           timer: !!py.globals.get("press")(x, y, performance.now()) };
-});
-ui.addEventListener("pointermove", e => {
-  if (!down || !py) return;
-  if (down.timer) { py.globals.get("finger_moved")((e.clientX - down.x) / kc, (e.clientY - down.y) / kc); return; }
-  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
-  if (!down.moved) return;
-  const now = performance.now(), step = (e.clientY - down.last) / kc;
-  down.v = 0.7 * (down.v || 0) + 0.3 * step / Math.max(1, now - (down.t || now - 16)); down.t = now;
-  down.acc += step; down.last = e.clientY;
-  if (py.globals.get("drag")(down.acc)) down.acc = 0;
-  if (wake) wake();  // show the scroll on the next frame, not after the idle wait
-});
-ui.addEventListener("pointercancel", e => {
-  if (down && py) py.globals.get("cancel_hold")();
-  down = null;
-});
-ui.addEventListener("pointerup", e => {
-  if (!down || !py) return;
-  setTimeout(() => wake && wake(), 0);
-  if (down.timer) {
-    py.globals.get("lift")((e.clientX - down.x) / kc, (e.clientY - down.y) / kc, performance.now());
-    down = null; return;
-  }
-  if (down.moved && Math.abs(down.v || 0) > 0.15 && performance.now() - down.t < 80 && py.globals.get("can_fling")())
-    fling(down.v);  // a flick keeps going and slows down, like any phone list
-  if (!down.moved) {
-    const rect = ui.getBoundingClientRect();
-    const got = py.globals.get("click")((e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc);
-    effects(py.globals.get("take_effects")());  // now, inside the tap: phones only allow copying and boxes then
-    if (got === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
-  }
-  down = null;
-});
-
-// the phone's back gesture closes the sheet, a clip or the puzzles first, like Esc on the PC
-history.pushState(null, "", location.href);
-addEventListener("popstate", () => { if (py && py.globals.get("back")()) history.pushState(null, "", location.href); else history.back(); });
-
-async function main() {
-  fit();
-  if ("serviceWorker" in navigator && !test) navigator.serviceWorker.register("sw.js");
-  status("Starting Python…", 0.05);
-  py = await loadPyodide();
-  status("Loading the cube reader (OpenCV)…", 0.25);
-  await py.loadPackage(["numpy", "opencv-python", "pillow"]);
-  status("Loading algorithms…", 0.8);
-  py.FS.mkdirTree("/app/fonts");
-  await Promise.all(FILES.map(async name => {
-    const r = await fetch(name);
-    if (!r.ok) throw new Error("missing " + name);
-    py.FS.writeFile("/app/" + name, new Uint8Array(await r.arrayBuffer()));
-  }));
-  for (const name of SAVED) {  // what this phone saved last time, or what came over from the PC
-    let text = localStorage.getItem("cc:" + name);
-    if (text == null) { const r = await fetch("start-" + name); text = r.ok ? await r.text() : null; }
-    if (text != null) py.FS.writeFile("/app/" + name, text);
-  }
-  py.FS.chdir("/app");
-  shape = screenShape();
-  py.FS.writeFile("/app/screen.json", JSON.stringify(shape));  // so the layout matches this phone's shape
-  await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
-  [W, H, ...CAM] = py.runPython("[app.W, app.H, *app.CAM_BOX]").toJs();
-  fit();
-  setTimeout(reshape, 800); setTimeout(reshape, 2500);  // the safe area can settle after the first paint
-  $("msg").style.display = "none";
-  loop();
-}
-main().catch(e => { console.error(e); status("Couldn't start: " + e.message); });
-</script>
+<script src="app.js"></script>
+<script src="coach.js"></script>
 </body>
 </html>

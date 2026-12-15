@@ -50,6 +50,8 @@ app.use_portrait(_shape.get("h", 1740), _shape.get("bottom", 0))  # the phone is
 coach, screen, steady = app.Coach(), app.Screen(), vision.Steady()
 practice = coach.practice
 practice.phone = True
+practice.tab = "Coach"  # the page draws the timer tabs itself (app.js): Python only runs the coach
+app.Screen.paste_tabbar = lambda self, im, k: {}  # and the page's own tab bar sits on top
 state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0, "shown": None,
          "live": False, "coach_key": None, "tab": None}
 FILES = ("settings.json", "vault.json", "times.json")
@@ -140,6 +142,13 @@ def step(rgba, w, h, k, t=None):
     return dict(_picture(im, k, band), clip=clip, camera=not coach.sheet["open"], camera_on=not coach.sheet["open"],
                 live=False,
                 saved=_rev[0], effects=take_effects())
+
+
+def arrive():
+    """The Coach tab was opened again: it opens on the Algorithms, as it always has."""
+    coach.sheet["open"] = True
+    screen.key = None
+    state["shown"] = state["coach_key"] = None
 
 
 def relayout(h, bottom):
