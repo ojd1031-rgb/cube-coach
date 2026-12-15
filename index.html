@@ -42,15 +42,15 @@
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
 <script>
 const W = 1800, H = 906, CAM = [24, 80, 1376, 840];
-const FILES = ["cfop.py", "vision.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
+const FILES = ["cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
                "zbll.json", "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf",
                "fonts/PlusJakartaSans-Bold.ttf", "fonts/PlusJakartaSans-ExtraBold.ttf"];
-const SAVED = ["settings.json", "vault.json"];  // kept on the phone between visits
+const SAVED = ["settings.json", "vault.json", "times.json"];  // kept on the phone between visits
 const $ = id => document.getElementById(id);
 const stage = $("stage"), cam = $("cam"), ui = $("ui"), clipFrame = $("clip"), ctx = ui.getContext("2d");
 const grab = document.createElement("canvas"), gctx = grab.getContext("2d", { willReadFrequently: true });
 const test = new URLSearchParams(location.search).get("test");  // ?test=picture.jpg: use a still picture as the camera
-let py, kc = 1, kpx = 1, source = null, playing = null;
+let py, kc = 1, kpx = 1, source = null, playing = null, stream = null, starting = false;
 
 function status(text, frac) { $("status").textContent = text; if (frac != null) $("bar").firstChild.style.width = (frac * 100) + "%"; }
 
@@ -72,7 +72,7 @@ async function startCamera() {
     return;
   }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false,
       video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
     cam.srcObject = stream;
     await cam.play();
@@ -81,6 +81,93 @@ async function startCamera() {
     status("No camera: " + e.message);
   }
 }
+
+async function setCamera(on) {  // the camera only runs on the Coach tab
+  if (test) { if (on && !source) await startCamera(); return; }
+  if (on && !stream && !starting) {
+    starting = true; await startCamera(); starting = false;
+  } else if (!on && stream) {
+    stream.getTracks().forEach(tr => tr.stop());
+    stream = null; cam.srcObject = null; source = null;
+  }
+}
+
+// ---- things the timer tabs ask the page to do
+let actx = null;
+function unlockAudio() {  // phones only allow sound after a touch
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {}
+}
+function beep(n) {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = n === 8 ? 880 : 1175; g.gain.value = 0.25;
+  o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.18);
+}
+let syncDue = Date.now() + 1500, syncing = false, lastSync = 0;
+function effects(list) {
+  for (const ef of JSON.parse(list)) {
+    if (ef[0] === "ask") {
+      const ans = prompt(ef[2], ef[3]);
+      py.globals.get("answer")(ef[1], ans);
+    } else if (ef[0] === "copy") navigator.clipboard?.writeText(ef[1]).catch(() => {});
+    else if (ef[0] === "beep") beep(ef[1]);
+    else if (ef[0] === "sync") syncDue = Date.now();
+    else if (ef[0] === "sync_soon" && !syncDue) syncDue = Date.now() + 10000;
+  }
+}
+
+// ---- sync through a private GitHub gist (the PC app does the same in gist_sync.py)
+const GIST_DESC = "Cube Coach times", GIST_FILE = "times.json";
+async function gh(method, path, key, body) {
+  const url = path.startsWith("http") ? path : "https://api.github.com" + path;
+  const r = await fetch(url, { method, cache: "no-store", body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
+  if (r.status === 401) throw new Error("The sync key doesn't work. Make a new one and add it again.");
+  if (r.status === 404) { const e = new Error("gone"); e.gone = true; throw e; }
+  if (r.status === 403) throw new Error("The sync key can't use gists. Give it Gists: Read and write.");
+  if (!r.ok) throw new Error("GitHub said " + r.status + ". Try again later.");
+  return path.startsWith("http") ? r.text() : r.json();
+}
+async function pull(key, id) {
+  const g = await gh("GET", "/gists/" + id, key), f = g.files && g.files[GIST_FILE];
+  if (!f) return null;
+  return f.truncated ? gh("GET", f.raw_url, key) : f.content;
+}
+async function findGist(key) {
+  for (let page = 1; page <= 10; page++) {
+    const gs = await gh("GET", `/gists?per_page=100&page=${page}`, key);
+    for (const g of gs) if (g.description === GIST_DESC && g.files[GIST_FILE]) return g.id;
+    if (gs.length < 100) return null;
+  }
+  return null;
+}
+async function sync() {
+  const info = py.globals.get("sync_info")().toJs({ dict_converter: Object.fromEntries });
+  if (!info.key) return;
+  syncing = true; lastSync = Date.now();
+  try {
+    let id = info.gist, remote = null;
+    if (id) { try { remote = await pull(info.key, id); } catch (e) { if (!e.gone) throw e; id = null; } }
+    if (!id) { id = await findGist(info.key); if (id) remote = await pull(info.key, id); }
+    const local = py.globals.get("sync_merge")(remote || "");
+    if (!id) {
+      const g = await gh("POST", "/gists", info.key, { description: GIST_DESC, public: false, files: { [GIST_FILE]: { content: local } } });
+      id = g.id;
+    } else if (local !== remote) {
+      await gh("PATCH", "/gists/" + id, info.key, { files: { [GIST_FILE]: { content: local } } });
+    }
+    py.globals.get("sync_done")(id, null);
+  } catch (e) {
+    py.globals.get("sync_done")(null, e instanceof TypeError ? "No internet. Your times are safe here and will sync later."
+      : e.gone ? "The sync key can't use gists. Give it Gists: Read and write." : e.message);
+  }
+  syncing = false;
+}
+document.addEventListener("visibilitychange", () => {
+  if (!py) return;
+  if (document.visibilityState === "hidden") { save(); if (syncDue) { syncDue = 0; sync(); } }
+  else syncDue = Date.now();  // back in the app: pick up solves done on the PC
+});
 
 function frame() {  // the newest camera picture, at most 1280 wide (what the PC webcam gives)
   if (!source) return null;
@@ -113,46 +200,68 @@ function showClip(clip) {
   }
 }
 
-let last = "";
+let saved = -1;
 async function loop() {
   const step = py.globals.get("step");
   for (;;) {
     const f = frame();
     let r;
     try {
-      r = step(f ? f.data : null, f ? f.w : 0, f ? f.h : 0, kpx);
+      r = step(f ? f.data : null, f ? f.w : 0, f ? f.h : 0, kpx, performance.now());
     } catch (e) {
       console.error(e); status("Something went wrong: " + e.message); $("msg").style.display = "flex"; return;
     }
-    const w = r.get("w"), h = r.get("h"), img = r.get("img");
-    const buf = img.getBuffer("u8clamped");
-    if (ui.width !== w || ui.height !== h) { ui.width = w; ui.height = h; }
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(buf.data), w, h), 0, 0);
-    buf.release(); img.destroy();
+    const img = r.get("img");
+    if (img) {
+      const w = r.get("w"), h = r.get("h"), buf = img.getBuffer("u8clamped");
+      if (ui.width !== w || ui.height !== h) { ui.width = w; ui.height = h; }
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(buf.data), w, h), 0, 0);
+      buf.release(); img.destroy();
+    }
     const clip = r.get("clip"); showClip(clip); if (clip) clip.destroy();
     cam.style.visibility = r.get("camera") ? "visible" : "hidden";
+    const camOn = r.get("camera_on"), live = r.get("live"), rev = r.get("saved"), fx = r.get("effects");
     r.destroy();
-    const files = SAVED.map(n => { try { return py.FS.readFile(n, { encoding: "utf8" }); } catch (e) { return ""; } }).join("\n");
-    if (files !== last) { last = files; save(); }
-    await new Promise(res => setTimeout(res, f ? 0 : 60));
+    setCamera(camOn);
+    if (rev !== saved) { saved = rev; save(); }
+    if (fx !== "[]") effects(fx);
+    if (!syncDue && Date.now() - lastSync > 300000) syncDue = Date.now();  // every 5 minutes
+    if (syncDue && !syncing && !live && Date.now() >= syncDue && navigator.onLine !== false) { syncDue = 0; sync(); }
+    await new Promise(res => setTimeout(res, live || (camOn && f) ? 0 : 30));
   }
 }
 
-// taps and drags, in layout units
+// taps and drags, in layout units; on the timer a finger down is "hold to get ready"
 let down = null;
-ui.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, last: e.clientY, moved: false, acc: 0 }; });
+function layout(e) { const rect = ui.getBoundingClientRect(); return [(e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc]; }
+ui.addEventListener("pointerdown", e => {
+  if (!py) return;
+  unlockAudio();
+  const [x, y] = layout(e);
+  down = { x: e.clientX, y: e.clientY, last: e.clientY, moved: false, acc: 0,
+           timer: !!py.globals.get("press")(x, y, performance.now()) };
+});
 ui.addEventListener("pointermove", e => {
-  if (!down || !py) return;
+  if (!down || !py || down.timer) return;
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
   if (!down.moved) return;
   down.acc += (e.clientY - down.last) / kc; down.last = e.clientY;
   if (py.globals.get("drag")(down.acc)) down.acc = 0;
 });
+ui.addEventListener("pointercancel", e => {
+  if (down && down.timer && py) py.globals.get("cancel_hold")();
+  down = null;
+});
 ui.addEventListener("pointerup", e => {
   if (!down || !py) return;
+  if (down.timer) {
+    py.globals.get("lift")((e.clientX - down.x) / kc, (e.clientY - down.y) / kc, performance.now());
+    down = null; return;
+  }
   if (!down.moved) {
     const rect = ui.getBoundingClientRect();
     const got = py.globals.get("click")((e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc);
+    effects(py.globals.get("_effects")());  // now, inside the tap: phones only allow copying and boxes then
     if (got === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   }
   down = null;
@@ -183,8 +292,6 @@ async function main() {
   }
   py.FS.chdir("/app");
   await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
-  status("Opening the camera…", 0.95);
-  await startCamera();
   $("msg").style.display = "none";
   loop();
 }

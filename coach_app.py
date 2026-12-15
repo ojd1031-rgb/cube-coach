@@ -2,13 +2,13 @@
 
 Keys: A advanced on/off, R start over, D save what the camera saw (for fixing colour trouble), Esc quit.
 """
-import collections, ctypes, functools, json, os, threading, time, tkinter as tk
+import collections, ctypes, functools, json, math, os, threading, time, tkinter as tk
 
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-import cfop, vision
+import cfop, timer_core as tc, vision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(HERE, "settings.json")
@@ -132,6 +132,7 @@ class Coach:
         if self.settings.get("step") in ("OLL", "PLL"):
             self.settings["step"] = "LL"  # old OLL/PLL pins are now one "Last layer" step
         self.buttons = {}  # clickable areas on the panel, filled in when it's drawn
+        self.practice = Practice(self.settings)  # the timer, times, stats and sessions tabs
         self.reset()
 
     def reset(self):
@@ -1257,6 +1258,904 @@ def draw_puzzles(im, key, k):
     return im, {"puzzleclose": (mx + mw - 24 - bw, my + 22, mx + mw - 24, my + 58)}
 
 
+# ---------------- the timer, times, stats and sessions tabs ----------------
+
+APP_TABS = ("Timer", "Times", "Stats", "Sessions", "Coach")
+RED = (234, 48, 58)
+BAR = (580, 830, 1220, 886)  # the tab bar at the bottom of every tab but the coach
+NET_COL = {"U": SWATCH["white"], "R": SWATCH["red"], "F": SWATCH["green"], "D": SWATCH["yellow"],
+           "L": SWATCH["orange"], "B": SWATCH["blue"]}
+SORTS = ("Newest", "Oldest", "Fastest", "Slowest")
+FILTERS = ("All", "+2", "DNF", "Notes")
+SHOWS = ("0.01", "Seconds", "Hidden")
+LIVE = ("holding", "ready", "inspect", "inspect_hold", "running")
+GRID = (40, 150, W - 40, 812)  # the scrolling part of the Times tab
+
+
+def draw_tabbar(p, active, box=BAR, size=17):
+    x0, y0, x1, y1 = box
+    p.box(box, (y1 - y0) / 2, CARD)
+    tw, out = (x1 - x0) / len(APP_TABS), {}
+    for i, t in enumerate(APP_TABS):
+        bx = x0 + tw * i
+        if t == active:
+            p.box((bx + 5, y0 + 5, bx + tw - 5, y1 - 5), (y1 - y0 - 10) / 2, ACCENT)
+        p.text((bx + tw / 2, (y0 + y1) / 2), t, size, "bold", BG if t == active else MUTED, "mm")
+        out[("apptab", t)] = (bx, y0, bx + tw, y1)
+    return out
+
+
+def draw_net(p, scr, x, y, c=17):
+    """The scrambled cube laid flat, white on top and green in front, as you hold it to scramble."""
+    cube = cfop.apply(cfop.SOLVED, scr)
+    pos = {"U": (1, 0), "L": (0, 1), "F": (1, 1), "R": (2, 1), "B": (3, 1), "D": (1, 2)}
+    for fi, f in enumerate(cfop.FACES):
+        gx, gy = pos[f]
+        for i in range(9):
+            sx, sy = x + gx * (3 * c + 6) + i % 3 * c, y + gy * (3 * c + 6) + i // 3 * c
+            p.box((sx + 1, sy + 1, sx + c - 1, sy + c - 1), max(2, c / 6), NET_COL[cube[fi * 9 + i]])
+
+
+def segmented(p, x, y, items, current, h=40, size=15, w=None, key=None):
+    """A row of choices with the current one lit, like the coach's step picker. Returns its buttons and right edge."""
+    ws = [w or p.width(str(s), size, "bold") + 32 for s in items]
+    p.box((x, y, x + sum(ws), y + h), h / 2, CARD)
+    out = {}
+    for s, sw in zip(items, ws):
+        if s == current:
+            p.box((x + 3, y + 3, x + sw - 3, y + h - 3), (h - 6) / 2, ACCENT)
+        p.text((x + sw / 2, y + h / 2), str(s), size, "bold", BG if s == current else TEXT, "mm")
+        out[(key, s)] = (x, y, x + sw, y + h)
+        x += sw
+    return out, x
+
+
+def button(p, buttons, name, x, y, label, size=15, fill=CARD2, fg=TEXT, h=40, w=None):
+    w = w or p.width(label, size, "bold") + 36
+    p.box((x, y, x + w, y + h), h / 2, fill)
+    p.text((x + w / 2, y + h / 2), label, size, "bold", fg, "mm")
+    buttons[name] = (x, y, x + w, y + h)
+    return x + w
+
+
+def when(ts, full=False):
+    t = time.localtime(ts)
+    hour = time.strftime("%I:%M %p", t).lstrip("0").lower()
+    if full:
+        return time.strftime("%A, %b %d %Y", t).replace(" 0", " ") + "  ·  " + hour
+    return time.strftime("%b %d", t).replace(" 0", " ") + "  ·  " + hour
+
+
+def modal_paste(im, m, mw, mh, k):
+    """Dim what's behind and put a card on top, centred; returns its top-left corner in layout units."""
+    im = Image.blend(im, Image.new("RGB", im.size, BG), 0.82)
+    mx, my = (W - mw) / 2, (H - mh) / 2
+    im.paste(m.done(), (round(mx * k), round(my * k)), rounded_mask((round(mw * k), round(mh * k)), round(24 * k)))
+    return im, mx, my
+
+
+class Practice:
+    """The timer side of the app: what each tab shows, what its buttons do, and the times behind it.
+    No window code: the PC window and the phone page both drive it."""
+
+    def __init__(self, settings):
+        self.settings = settings
+        self.store = tc.Store(os.path.join(HERE, "times.json"))
+        self.timer = tc.Timer()
+        self.tab = "Timer"
+        self.phone = False
+        self.scr = tc.scramble()
+        self.buttons, self.effects = {}, []
+        self.note, self.note_t = "", 0.0
+        self.last_id = None
+        self.ui = {"sort": "Newest", "filter": "All", "search": "", "select": None, "scroll": 0, "max": 0,
+                   "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0}
+        self.sync_msg = "Not set up yet." if not settings.get("sync_key") else "Waiting to sync..."
+        self.key, self.base, self.rev = None, None, 0
+        self._stats = (None, None)
+        self.apply_settings()
+
+    # ---- small helpers
+    def apply_settings(self):
+        self.timer.hold = int(self.settings.get("hold", 300))
+        self.timer.inspection = bool(self.settings.get("inspection", False))
+
+    def save(self):
+        save_settings(self.settings)
+        self.apply_settings()
+        self.rev += 1
+
+    def say(self, text):
+        self.note, self.note_t = text, time.time()
+        self.rev += 1
+
+    def live(self, t):
+        return self.timer.phase(t) in LIVE
+
+    def solves(self):
+        return self.store.solves()
+
+    def stats(self):
+        rev = (self.store.rev, self.store.data["current"])
+        if self._stats[0] != rev:
+            s = self.solves()
+            out = {"count": len(s), "mean": tc.mean(s), "median": tc.median(s), "sd": tc.stdev(s),
+                   "best": tc.best_single(s), "worst": tc.worst_single(s)}
+            for n in tc.AVERAGES:
+                out[n] = (tc.average(s, n), tc.best_avg(s, n))
+            self._stats = (rev, out)
+        return self._stats[1]
+
+    def get(self, sid):
+        v = self.store.data["solves"].get(sid)
+        return None if v is None or v.get("deleted") else dict(v, id=sid)
+
+    def ask(self, kind, title, value=""):
+        self.effects.append(("ask", kind, title, value))
+
+    # ---- input
+    def finish(self, res):
+        self.last_id = self.store.add(res["ms"], self.scr, res["penalty"])
+        self.scr = tc.scramble()
+        self.effects.append(("sync_soon",))
+        self.rev += 1
+
+    def press(self, t):
+        """Space down, or a finger down on the timer."""
+        res = self.timer.press(t)
+        if res:
+            self.finish(res)
+        self.rev += 1
+
+    def release(self, t):
+        self.timer.release(t)
+        self.rev += 1
+
+    def key_down(self, key, t, ctrl=False, shift=False):
+        if self.timer.state == "running":
+            self.press(t)  # any key stops the timer
+            return
+        if self.timer.state == "stopped":
+            return
+        if key == "escape":
+            self.back()
+            return
+        if self.ui["detail"] or self.ui["modal"]:
+            return
+        if key in "12345" and len(key) == 1 and not ctrl and not (key == "2" and self.tab == "Timer"):
+            self.act(("apptab", APP_TABS[int(key) - 1]))
+            return
+        if self.tab != "Timer":
+            return
+        if key == "space":
+            self.press(t)
+        elif key == "n":
+            self.act("newscr")
+        elif key == "z" and ctrl:
+            self.act("del")
+        elif key == "2":
+            self.act("+2")
+        elif key == "d" and shift:
+            self.act("dnf")
+
+    def key_up(self, key, t):
+        if self.timer.state == "stopped" or key == "space":
+            self.release(t)
+
+    def back(self):
+        """Esc or the phone's back gesture: close the top thing. False if nothing was open."""
+        if self.ui["detail"]:
+            self.ui["detail"] = None
+        elif self.ui["modal"]:
+            self.ui["modal"] = None
+        elif self.ui["select"] is not None:
+            self.ui["select"] = None
+        elif self.timer.state in ("inspect", "holding"):
+            self.timer.cancel()
+        else:
+            return False
+        self.rev += 1
+        return True
+
+    def scroll(self, dy):
+        if self.ui["detail"] or self.ui["modal"]:
+            return
+        if self.tab == "Times":
+            self.ui["scroll"] = max(0, min(self.ui["max"], self.ui["scroll"] + dy))
+        elif self.tab == "Sessions":
+            self.ui["sscroll"] = max(0, min(self.ui.get("smax", 0), self.ui["sscroll"] + dy))
+        else:
+            return
+        self.rev += 1
+
+    def hit(self, x, y):
+        for name, (x0, y0, x1, y1) in list(self.buttons.items()):
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                return name
+        return None
+
+    def click(self, x, y):
+        name = self.hit(x, y)
+        if name is not None:
+            self.act(name)
+        elif self.ui["modal"] or self.ui["detail"]:  # a tap outside the card closes it
+            self.back()
+
+    def swipe(self, direction):
+        """Phone gestures on the timer, as CubeTime: left deletes, right new scramble, down cycles the penalty."""
+        if self.tab != "Timer" or self.ui["modal"]:
+            return
+        self.act({"left": "del", "right": "newscr", "down": "cycle"}.get(direction))
+
+    def act(self, name):
+        u, st = self.ui, self.store
+        self.rev += 1
+        if name is None:
+            return
+        if isinstance(name, tuple) and name[0] == "apptab":
+            self.tab = name[1]
+            u.update(detail=None, modal=None, select=None, confirm=None)
+            if name[1] == "Coach":
+                self.effects.append(("coach",))
+            return
+        last = self.get(self.last_id) if self.last_id else None
+        if name == "newscr":
+            self.scr = tc.scramble()
+        elif name in ("+2", "dnf", "cycle", "del") and last:
+            if name == "del":
+                st.delete(last["id"])
+                self.last_id, self.timer.last = None, None
+                self.say(f"Deleted {tc.fmt_solve(last)}")
+            else:
+                if name == "cycle":
+                    new = {"": "+2", "+2": "DNF", "DNF": ""}[last.get("penalty", "")]
+                else:
+                    want = "+2" if name == "+2" else "DNF"
+                    new = "" if last.get("penalty") == want else want
+                st.set(last["id"], penalty=new)
+            self.effects.append(("sync_soon",))
+        elif isinstance(name, tuple) and name[0] in ("sort", "filter"):
+            u[name[0]], u["scroll"] = name[1], 0
+        elif name == "search":
+            self.ask("search", "Search your notes", u["search"])
+        elif name == "clearsearch":
+            u["search"] = ""
+        elif name == "select":
+            u["select"] = set() if u["select"] is None else None
+        elif isinstance(name, tuple) and name[0] == "solve":
+            if u["select"] is not None and self.tab == "Times":
+                u["select"] ^= {name[1]}
+            else:
+                u["detail"] = name[1]
+        elif isinstance(name, tuple) and name[0] == "bulk":
+            ids = list(u["select"] or [])
+            if name[1] == "move":
+                u["modal"] = ("move", ids)
+                return
+            for sid in ids:
+                if name[1] == "delete":
+                    st.data["solves"][sid].update(deleted=True, updated=time.time())
+                else:
+                    st.data["solves"][sid].update(penalty={"ok": "", "+2": "+2", "dnf": "DNF"}[name[1]],
+                                                  updated=time.time())
+            st.save()
+            if name[1] == "delete":
+                self.say(f"Deleted {len(ids)} solve{'s' if len(ids) != 1 else ''}")
+            u["select"] = None
+            self.effects.append(("sync_soon",))
+        elif isinstance(name, tuple) and name[0] == "pen":  # in a solve's card
+            st.set(u["detail"], penalty=name[1])
+            self.effects.append(("sync_soon",))
+        elif name == "comment":
+            s = self.get(u["detail"])
+            self.ask("comment", "A note for this solve", s.get("comment", "") if s else "")
+        elif name == "copy":
+            s = self.get(u["detail"])
+            if s:
+                self.effects.append(("copy", f"{tc.fmt_solve(s)}   {s['scramble']}   ({when(s['date'], True)})"))
+                self.say("Copied")
+        elif name == "move1":
+            u["modal"] = ("move", [u["detail"]])
+        elif isinstance(name, tuple) and name[0] == "moveto":
+            ids = u["modal"][1] if u["modal"] else []
+            for sid in ids:
+                st.data["solves"][sid].update(session=name[1], updated=time.time())
+            st.save()
+            self.say(f"Moved {len(ids)} solve{'s' if len(ids) != 1 else ''} to {st.session(name[1])['name']}")
+            u.update(modal=None, detail=None, select=None)
+            self.effects.append(("sync_soon",))
+        elif name == "delete1":
+            s = self.get(u["detail"])
+            if s:
+                st.delete(s["id"])
+                self.say(f"Deleted {tc.fmt_solve(s)}")
+            u["detail"] = None
+            self.effects.append(("sync_soon",))
+        elif name == "close":
+            u["detail"] = None
+        elif name == "cancel":
+            u["modal"] = None
+        elif name == "stats":
+            self.tab = "Stats"
+        elif name == "session":
+            self.tab = "Sessions"
+        elif isinstance(name, tuple) and name[0] == "avg":
+            u["modal"] = ("avg", name[1], name[2])
+        elif name == "target":
+            self.ask("target", "Target average in seconds (for example 22.5)",
+                     "" if u["target"] is None else f"{u['target'] / 1000:g}")
+        # sessions
+        elif isinstance(name, tuple) and name[0] == "use":
+            st.use(name[1])
+            self.last_id, self.timer.last, u["confirm"] = None, None, None
+            self.tab = "Timer"
+        elif isinstance(name, tuple) and name[0] == "pin":
+            st.edit_session(name[1], pinned=not st.session(name[1]).get("pinned"))
+            self.effects.append(("sync_soon",))
+        elif isinstance(name, tuple) and name[0] == "rename":
+            self.ask("rename:" + name[1], "New name for this session", st.session(name[1])["name"])
+        elif isinstance(name, tuple) and name[0] == "sdel":
+            if u["confirm"] == name[1]:
+                gone = st.session(name[1])["name"]
+                st.delete_session(name[1])
+                u["confirm"] = None
+                self.say(f"Deleted {gone}")
+                self.effects.append(("sync_soon",))
+            else:
+                u["confirm"] = name[1]
+        elif name == "newsession":
+            u["modal"] = ("new",)
+        elif isinstance(name, tuple) and name[0] == "kind":
+            u["modal"] = None
+            self.ask("new:" + name[1], "Name for the new session", f"Session {len(st.sessions()) + 1}")
+        # settings
+        elif name in ("hold-", "hold+"):
+            h = int(self.settings.get("hold", 300)) + (-100 if name == "hold-" else 100)
+            self.settings["hold"] = max(0, min(1000, h))
+            self.save()
+        elif isinstance(name, tuple) and name[0] == "insp":
+            self.settings["inspection"] = name[1] == "On"
+            self.save()
+        elif isinstance(name, tuple) and name[0] == "show":
+            self.settings["show"] = name[1]
+            self.save()
+        elif name == "key":
+            self.ask("key", "Paste your GitHub sync key (it starts with github_pat_)", "")
+        elif name == "syncnow":
+            if self.settings.get("sync_key"):
+                self.sync_msg = "Syncing..."
+                self.effects.append(("sync",))
+            else:
+                self.sync_msg = "Add a sync key first."
+
+    def answer(self, kind, text):
+        """The words typed into a box the app asked for (None if it was cancelled)."""
+        self.rev += 1
+        if text is None:
+            return
+        u, st = self.ui, self.store
+        text = text.strip()
+        if kind == "search":
+            u["search"], u["scroll"] = text, 0
+        elif kind == "comment" and self.get(u["detail"]):
+            st.set(u["detail"], comment=text[:300])
+            self.effects.append(("sync_soon",))
+        elif kind == "target":
+            try:
+                u["target"] = round(float(text.replace(",", ".")) * 1000) if text else None
+            except ValueError:
+                self.say("That target isn't a number.")
+        elif kind.startswith("rename:") and text:
+            st.edit_session(kind[7:], name=text[:40])
+            self.effects.append(("sync_soon",))
+        elif kind.startswith("new:"):
+            st.new_session(text[:40] or f"Session {len(st.sessions()) + 1}", kind[4:])
+            self.last_id, self.timer.last = None, None
+            self.tab = "Timer"
+            self.effects.append(("sync_soon",))
+        elif kind == "key" and text:
+            self.settings["sync_key"] = text
+            self.settings.pop("gist_id", None)
+            self.save()
+            self.sync_msg = "Syncing..."
+            self.effects.append(("sync",))
+
+    def synced(self, gist_id=None, data=None, error=None):
+        """A sync finished: take in the merged times, or say what went wrong (local times are never touched)."""
+        if error:
+            self.sync_msg = error
+        else:
+            if gist_id and self.settings.get("gist_id") != gist_id:
+                self.settings["gist_id"] = gist_id
+                save_settings(self.settings)
+            if data:
+                self.store.take(data)
+            self.sync_msg = "Synced at " + time.strftime("%I:%M %p").lstrip("0").lower()
+        self.rev += 1
+
+    # ---- drawing
+    def draw(self, k, t):
+        """The picture for the current tab and where its buttons are. Returns the same picture object when
+        nothing changed, so the window can skip showing it again."""
+        if self.tab == "Timer" and self.live(t):
+            for b in self.timer.beeps(t):
+                self.effects.append(("beep", b))
+            self.key, self.buttons = None, {}
+            return self.draw_live(k, t)
+        note = self.note if time.time() - self.note_t < 3 else ""
+        key = (self.tab, self.store.rev, self.rev, k, note)
+        if key == self.key:
+            return self.base
+        self.key = key
+        p = Pen((W, H), BG, k)
+        b = {}
+        if self.tab == "Timer":
+            self.draw_timer(p, b, note)
+        elif self.tab == "Times":
+            self.draw_times(p, b, k, note)
+        elif self.tab == "Stats":
+            self.draw_stats(p, b)
+        else:
+            self.draw_sessions(p, b, note)
+        b.update(draw_tabbar(p, self.tab))
+        im = p.done()
+        if self.tab == "Times" and getattr(self, "_grid", None) is not None:
+            g, top = self._grid
+            im.paste(g.crop((0, top, g.width, min(g.height, top + round((GRID[3] - GRID[1]) * k)))),
+                     (round(GRID[0] * k), round(GRID[1] * k)))
+        if self.ui["detail"] and self.get(self.ui["detail"]):
+            im, b = self.draw_detail(im, k)
+        elif self.ui["modal"]:
+            im, b = self.draw_modal(im, k)
+        self.base, self.buttons = im, b
+        return im
+
+    def draw_live(self, k, t):
+        """While holding, inspecting or solving: only the big number, drawn plainly so it keeps up."""
+        im = Image.new("RGB", (round(W * k), round(H * k)), BG)
+        d = ImageDraw.Draw(im)
+        ph, tm = self.timer.phase(t), self.timer
+        inspecting = tm.state in ("inspect", "inspect_hold")
+        if inspecting:
+            left = tm.inspect_left(t)
+            text = str(left) if left > 0 else ("+2" if left > -2 else "DNF")
+            col = GOOD if ph == "ready" else RED if ph == "holding" or tm.state == "inspect_hold" else WARN
+        elif ph == "running":
+            ms, show = tm.shown(t), self.settings.get("show", "0.01")
+            text = tc.fmt(ms) if show == "0.01" else (str(ms // 1000) if show == "Seconds" else "Solving")
+            col = TEXT
+        else:
+            text, col = "0.00", GOOD if ph == "ready" else RED
+        d.text((W / 2 * k, 430 * k), text, font=font(max(8, round(230 * k)), "black"), fill=col, anchor="mm")
+        if inspecting and ph not in ("ready",):
+            hint = ("Hold your finger down" if self.phone else "Hold space") + " to get ready, let go to start"
+            d.text((W / 2 * k, 600 * k), hint, font=font(max(6, round(18 * k)), "semi"), fill=FAINT, anchor="mm")
+        return im
+
+    def draw_timer(self, p, b, note):
+        st, sess = self.store, self.store.session()
+        label = f"3x3  ·  {sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
+        w = p.width(label, 18, "bold") + 48
+        p.box((24, 24, 24 + w, 70), 23, CARD)
+        p.text((48, 47), label, 18, "bold", TEXT, "lm")
+        b["session"] = (24, 24, 24 + w, 70)
+        lines = wrap(p, self.scr, 34, "semi", 1250)
+        for i, line in enumerate(lines):
+            p.text((W / 2, 120 + i * 48), line, 34, "semi", TEXT, "mm")
+        b["newscr"] = (250, 90, W - 250, 150 + 48 * (len(lines) - 1))
+        p.text((W / 2, 150 + 48 * (len(lines) - 1) + 26),
+               "Tap the scramble for a new one" if self.phone else "Click the scramble or press N for a new one",
+               14, "semi", FAINT, "mm")
+        last = self.get(self.last_id) if self.last_id else None
+        if last and last["session"] != self.store.data["current"]:
+            last = None
+        p.text((W / 2, 410), tc.fmt_solve(last) if last else "0.00", 230, "black", TEXT, "mm")
+        if last:
+            x = W / 2 - 222
+            for name, lbl, on in (("+2", "+2", last.get("penalty") == "+2"), ("dnf", "DNF", last.get("penalty") == "DNF"),
+                                  ("del", "Delete", False)):
+                p.box((x, 540, x + 140, 590), 25, ACCENT if on else CARD2)
+                p.text((x + 70, 565), lbl, 19, "bold", BG if on else TEXT, "mm")
+                b[name] = (x, 540, x + 140, 590)
+                x += 152
+        hint = note or ("Hold your finger on the screen until it turns green, let go to start" if self.phone
+                        else "Hold space until it turns green, let go to start")
+        p.text((W / 2, 625), hint, 17, "semi", TEXT if note else FAINT, "mm")
+        p.box((24, 600, 300, 812), 22, CARD)
+        draw_net(p, self.scr, 42, 622)
+        s, solves = self.stats(), self.solves()
+        if sess["kind"] == "compsim":
+            rs = tc.rounds(solves)
+            cur = rs[-1] if rs and len(rs[-1]) < 5 else []
+            finished = [r for r in rs if len(r) == 5]
+            rows = [("round", f"{len(finished) + 1}  ·  {len(cur)}/5 done"),
+                    ("last ao5", tc.fmt(tc.average(finished[-1], 5) if finished else None))]
+            if len(cur) == 4:
+                bpa, wpa = tc.bpa_wpa(cur)
+                rows += [("BPA", tc.fmt(bpa)), ("WPA", tc.fmt(wpa))]
+            rows += [("solves", str(s["count"]))]
+        else:
+            rows = [("ao5", tc.fmt(s[5][0])), ("ao12", tc.fmt(s[12][0])), ("ao100", tc.fmt(s[100][0])),
+                    ("mean", tc.fmt(s["mean"])), ("solves", str(s["count"]))]
+        p.box((W - 344, 600, W - 24, 812), 22, CARD)
+        for i, (a, v) in enumerate(rows):
+            y = 632 + i * 36
+            p.text((W - 316, y), a, 19, "semi", MUTED, "lm")
+            p.text((W - 52, y), v, 21, "bold", TEXT, "rm")
+        b["stats"] = (W - 344, 600, W - 24, 812)
+
+    def filtered(self):
+        u = self.ui
+        out = self.solves()
+        if u["filter"] == "+2":
+            out = [s for s in out if s.get("penalty") == "+2"]
+        elif u["filter"] == "DNF":
+            out = [s for s in out if s.get("penalty") == "DNF"]
+        elif u["filter"] == "Notes":
+            out = [s for s in out if s.get("comment")]
+        if u["search"]:
+            q = u["search"].lower()
+            out = [s for s in out if q in s.get("comment", "").lower()]
+        v = lambda s: math.inf if tc.value(s) is None else tc.value(s)
+        if u["sort"] == "Newest":
+            out.reverse()
+        elif u["sort"] == "Fastest":
+            out.sort(key=v)
+        elif u["sort"] == "Slowest":
+            out.sort(key=lambda s: -v(s))
+        return out
+
+    def draw_times(self, p, b, k, note):
+        u, sess = self.ui, self.store.session()
+        items = self.filtered()
+        p.text((40, 52), "Times", 34, "black", TEXT, "lm")
+        p.text((40 + p.width("Times", 34, "black") + 22, 54),
+               note or f"{sess['name']}  ·  {len(self.solves())} solves", 18, "semi", TEXT if note else MUTED, "lm")
+        if u["select"] is None:
+            bb, x = segmented(p, 40, 92, SORTS, u["sort"], key="sort")
+            b.update(bb)
+            bb, x = segmented(p, x + 20, 92, FILTERS, u["filter"], key="filter")
+            b.update(bb)
+            label = f'Notes with "{u["search"]}"' if u["search"] else "Search notes"
+            x = button(p, b, "search", x + 20, 92, label, fill=CARD)
+            if u["search"]:
+                button(p, b, "clearsearch", x + 8, 92, "Clear", fill=CARD)
+            button(p, b, "select", W - 40 - 110, 92, "Select", fill=CARD, w=110)
+        else:
+            n = len(u["select"])
+            p.text((40, 112), f"{n} selected" if n else "Tap times to select them", 19, "bold", TEXT, "lm")
+            x = W - 40
+            for name, lbl in reversed((("delete", "Delete"), ("+2", "+2"), ("dnf", "DNF"), ("ok", "OK"),
+                                       ("move", "Move to..."))):
+                w = p.width(lbl, 15, "bold") + 36
+                x -= w
+                if n:
+                    button(p, b, ("bulk", name), x, 92, lbl, fill=CARD2 if name != "delete" else RED, w=w)
+                x -= 10
+            button(p, b, "select", x - 100, 92, "Done", fill=ACCENT, fg=BG, w=100)
+        gw, gh = GRID[2] - GRID[0], GRID[3] - GRID[1]
+        cols, gap, ch = 10, 12, 84
+        cw = (gw - 4 - gap * (cols - 1)) / cols  # 2 px spare each side so the outer cards' edges show
+        rows = math.ceil(len(items) / cols)
+        total = rows * (ch + gap)
+        u["max"] = max(0, total - gh)
+        u["scroll"] = min(u["scroll"], u["max"])
+        top = u["scroll"]
+        if not items:
+            p.text((W / 2, 400), "No solves yet. Do one on the Timer tab." if not u["search"] and u["filter"] == "All"
+                   else "No times match.", 22, "semi", MUTED, "mm")
+            self._grid = None
+            return
+        # only the rows that show are drawn, on their own strip, then pasted under the header
+        r0, r1 = int(top // (ch + gap)), min(rows, int((top + gh) // (ch + gap)) + 1)
+        g = Pen((gw, (r1 - r0) * (ch + gap) + 4), BG, k)
+        sel = u["select"] or set()
+        for i in range(r0 * cols, min(len(items), r1 * cols)):
+            s = items[i]
+            r, c = divmod(i, cols)
+            x, y = 2 + c * (cw + gap), 2 + (r - r0) * (ch + gap)
+            on = s["id"] in sel
+            g.box((x, y, x + cw, y + ch), 16, CARD, outline=ACCENT if on else None, width=3 if on else 1)
+            col = WARN if s.get("penalty") == "+2" else RED if s.get("penalty") == "DNF" else TEXT
+            g.text((x + cw / 2, y + 32), tc.fmt_solve(s), 24, "black", col, "mm")
+            g.text((x + cw / 2, y + 62), when(s["date"]), 12, "semi", FAINT, "mm")
+            if s.get("comment"):
+                g.dot(x + cw - 14, y + 14, 4, ACCENT)
+            sy = GRID[1] + r * (ch + gap) - top
+            vy0, vy1 = max(GRID[1], sy), min(GRID[3], sy + ch)
+            if vy1 > vy0:
+                b[("solve", s["id"])] = (GRID[0] + x, vy0, GRID[0] + x + cw, vy1)
+        self._grid = (g.done(), round((top - r0 * (ch + gap)) * k))
+        if u["max"]:
+            p.text((W - 40, 820), "Scroll for more", 13, "semi", FAINT, "rm")
+
+    def draw_stats(self, p, b):
+        s, solves, sess = self.stats(), self.solves(), self.store.session()
+        p.text((40, 52), "Stats", 34, "black", TEXT, "lm")
+        p.text((40 + p.width("Stats", 34, "black") + 22, 54), f"{sess['name']}  ·  {s['count']} solves" +
+               (f"  ·  standard deviation {tc.fmt(s['sd'])}" if s["sd"] else ""), 18, "semi", MUTED, "lm")
+        x = 40
+        best_id = None
+        if s["best"] is not None:
+            best_id = min((x_ for x_ in solves if tc.value(x_) is not None), key=tc.value)["id"]
+        for a, v, sid in (("Best single", s["best"], best_id), ("Session mean", s["mean"], None),
+                          ("Median", s["median"], None), ("Worst single", s["worst"], None)):
+            p.box((x, 92, x + 242, 192), 22, CARD)
+            p.text((x + 22, 122), a, 17, "semi", MUTED, "lm")
+            p.text((x + 22, 162), tc.fmt(v), 34, "black", TEXT, "lm")
+            if sid:
+                b[("solve", sid)] = (x, 92, x + 242, 192)
+            x += 255
+        p.box((40, 210, 1050, 470), 22, CARD)
+        if sess["kind"] == "compsim":
+            self.draw_rounds(p, b, solves)
+        else:
+            p.text((70, 244), "Average", 17, "bold", FAINT, "lm")
+            p.text((640, 244), "Current", 17, "bold", FAINT, "rm")
+            p.text((1010, 244), "Best", 17, "bold", FAINT, "rm")
+            for i, n in enumerate(tc.AVERAGES):
+                y = 288 + i * 38
+                cur, best = s[n]
+                p.text((70, y), f"ao{n}", 21, "bold", TEXT, "lm")
+                p.text((640, y), tc.fmt(cur), 22, "semi", TEXT, "rm")
+                p.text((1010, y), tc.fmt(best), 22, "bold", GOOD if best not in (None, tc.DNF) else TEXT, "rm")
+                if cur is not None:
+                    b[("avg", n, "cur")] = (60, y - 18, 660, y + 18)
+                if best not in (None, tc.DNF):
+                    b[("avg", n, "best")] = (680, y - 18, 1030, y + 18)
+        # distribution: how many solves in each second
+        p.box((1070, 92, W - 40, 470), 22, CARD)
+        p.text((1096, 124), "Distribution", 19, "bold", TEXT, "lm")
+        vals = tc.done(solves)
+        if vals:
+            buckets = collections.Counter(v // 1000 for v in vals)
+            lo, hi = min(buckets), max(buckets)
+            span = list(range(lo, hi + 1))
+            if len(span) > 24:  # very spread out: group into wider buckets
+                step = math.ceil(len(span) / 24)
+                buckets = collections.Counter((v // 1000 - lo) // step * step + lo for v in vals)
+                span = list(range(lo, hi + 1, step))
+            m, bw = max(buckets.values()), (W - 40 - 1110) / len(span)
+            for i, key in enumerate(span):
+                h = buckets.get(key, 0) / m * 250
+                x0 = 1100 + i * bw
+                if h:
+                    p.box((x0 + 3, 420 - h, x0 + bw - 3, 420), min(6, bw / 3), ACCENT)
+                if len(span) <= 16 or i % 2 == 0:
+                    p.text((x0 + bw / 2, 444), str(key), 13, "semi", FAINT, "mm")
+        else:
+            p.text((1415, 290), "Do some solves first", 17, "semi", FAINT, "mm")
+        # trend: every solve, with the ao12 line
+        p.box((40, 488, W - 40, 808), 22, CARD)
+        p.text((66, 520), "Time trend", 19, "bold", TEXT, "lm")
+        p.dot(260, 520, 6, FAINT)
+        p.text((272, 520), "solve", 15, "semi", MUTED, "lm")
+        p.line([(330, 520), (356, 520)], ACCENT, 3)
+        p.text((364, 520), "ao12", 15, "semi", MUTED, "lm")
+        pts = [(i, sv, tc.value(sv)) for i, sv in enumerate(solves) if tc.value(sv) is not None]
+        if len(pts) > 1:
+            lo, hi = min(v for *_, v in pts) - 500, max(v for *_, v in pts) + 500
+            n = len(solves)
+            X = lambda i: 80 + i / max(1, n - 1) * (W - 160)
+            Y = lambda v: 785 - (v - lo) / (hi - lo) * 235
+            p.text((W - 66, 520), f"{tc.fmt(hi - 500)} slowest   {tc.fmt(lo + 500)} fastest", 13, "semi", FAINT, "rm")
+            r = 3.5 if n < 300 else 2.2
+            for i, sv, v in pts:
+                p.dot(X(i), Y(v), r, FAINT)
+                if n <= 600:
+                    b[("solve", sv["id"])] = (X(i) - 6, Y(v) - 6, X(i) + 6, Y(v) + 6)
+            line, vals12 = [], [tc.value(sv) for sv in solves]
+            for i in range(11, n):
+                a = tc.avg_of(vals12[i - 11:i + 1])
+                if a not in (None, tc.DNF):
+                    line.append((X(i), Y(a)))
+            if len(line) > 1:
+                p.line(line, ACCENT, 3)
+        else:
+            p.text((W / 2, 660), "The graph starts after two solves", 17, "semi", FAINT, "mm")
+
+    def draw_rounds(self, p, b, solves):
+        u = self.ui
+        rs = tc.rounds(solves)
+        p.text((70, 244), "Comp sim rounds", 17, "bold", FAINT, "lm")
+        done_rounds = [r for r in rs if len(r) == 5]
+        for i, r in enumerate(done_rounds[-4:]):
+            y = 284 + i * 34
+            n = len(done_rounds) - min(4, len(done_rounds)) + i + 1
+            p.text((70, y), f"Round {n}", 19, "bold", TEXT, "lm")
+            p.text((290, y), tc.fmt(tc.average(r, 5)), 21, "black", TEXT, "rm")
+            p.text((320, y), "   ".join(tc.fmt_solve(s) for s in r), 15, "semi", MUTED, "lm")
+        if not done_rounds:
+            p.text((70, 290), "Finished rounds of 5 show here.", 17, "semi", FAINT, "lm")
+        cur = rs[-1] if rs and len(rs[-1]) < 5 else []
+        y = 430
+        if len(cur) == 4:
+            bpa, wpa = tc.bpa_wpa(cur)
+            txt = f"This round:  BPA {tc.fmt(bpa)}   WPA {tc.fmt(wpa)}"
+            if u["target"]:
+                need = tc.need_for(cur, u["target"])
+                txt += f"   ·   for {tc.fmt(u['target'])} you need " + (
+                    "any time" if need == "any" else "a miracle (it can't be done)" if need is None else tc.fmt(need))
+            p.text((70, y), txt, 17, "bold", TEXT, "lm")
+        else:
+            p.text((70, y), f"This round: {len(cur)} of 5 done.  BPA and WPA show after 4.", 16, "semi", MUTED, "lm")
+        button(p, b, "target", 860, y - 20, "Target " + (tc.fmt(u["target"]) if u["target"] else "set"), size=14,
+               h=40, w=170)
+
+    def draw_sessions(self, p, b, note):
+        u, st = self.ui, self.store
+        p.text((40, 52), "Sessions", 34, "black", TEXT, "lm")
+        x = 40 + p.width("Sessions", 34, "black") + 22
+        if note:
+            p.text((x, 54), note, 18, "semi", TEXT, "lm")
+        button(p, b, "newsession", 1150 - 190, 32, "+  New session", fill=ACCENT, fg=BG, w=190)
+        # session cards, two to a row
+        live = st.sessions()
+        cw, chh, gap, top = 545, 150, 20, 92
+        view = 812 - top
+        rows = math.ceil(len(live) / 2)
+        u["smax"] = max(0, rows * (chh + gap) - view)
+        u["sscroll"] = min(u["sscroll"], u["smax"])
+        for i, (sid, s) in enumerate(live):
+            r, c = divmod(i, 2)
+            x0, y0 = 40 + c * (cw + gap), top + r * (chh + gap) - u["sscroll"]
+            if y0 + chh < top or y0 > 812:
+                continue
+            if y0 < top:  # half scrolled off the top: skip it rather than draw over the title
+                continue
+            cur = sid == st.data["current"]
+            p.box((x0, y0, x0 + cw, y0 + chh), 22, CARD, outline=ACCENT if cur else None, width=3 if cur else 1)
+            p.text((x0 + 24, y0 + 34), s["name"], 24, "black", TEXT, "lm")
+            tag = tc.KINDS.get(s["kind"], "Normal") + ("  ·  Pinned" if s.get("pinned") else "") + \
+                ("  ·  Current" if cur else "")
+            p.text((x0 + 24, y0 + 66), tag, 14, "bold", ACCENT if cur else FAINT, "lm")
+            sv = st.solves(sid)
+            p.text((x0 + 24, y0 + 96), f"{len(sv)} solves   ·   ao5 {tc.fmt(tc.average(sv, 5))}   ·   "
+                                       f"mean {tc.fmt(tc.mean(sv))}", 16, "semi", MUTED, "lm")
+            bx = x0 + cw - 20
+            confirm = u["confirm"] == sid
+            for name, lbl in ((("sdel", sid), "Tap again to delete" if confirm else "Delete"),
+                              (("rename", sid), "Rename"), (("pin", sid), "Unpin" if s.get("pinned") else "Pin")):
+                w = p.width(lbl, 13, "bold") + 28
+                bx -= w
+                fill = RED if name[0] == "sdel" and confirm else CARD2
+                button(p, b, name, bx, y0 + 112 - 6, lbl, size=13, h=32, fill=fill, w=w)
+                bx -= 8
+            b[("use", sid)] = (x0, y0, x0 + cw, y0 + chh)
+        if u["smax"]:
+            p.text((1150, 820), "Scroll for more", 13, "semi", FAINT, "rm")
+        # settings
+        sx = 1170
+        p.box((sx, 92, W - 40, 812), 22, CARD)
+        p.text((sx + 28, 130), "Settings", 24, "black", TEXT, "lm")
+        p.text((sx + 28, 188), "Hold time", 17, "bold", TEXT, "lm")
+        hold = int(self.settings.get("hold", 300))
+        button(p, b, "hold-", W - 40 - 28 - 190, 168, "-", size=20, w=50)
+        p.text((W - 40 - 28 - 95, 188), f"{hold / 1000:.1f} s", 17, "bold", TEXT, "mm")
+        button(p, b, "hold+", W - 40 - 28 - 50, 168, "+", size=20, w=50)
+        p.text((sx + 28, 248), "Inspection (15 s)", 17, "bold", TEXT, "lm")
+        bb, _ = segmented(p, W - 40 - 28 - 160, 228, ("Off", "On"), "On" if self.settings.get("inspection") else "Off",
+                          w=80, key="insp")
+        b.update(bb)
+        p.text((sx + 28, 308), "While solving show", 17, "bold", TEXT, "lm")
+        bb, _ = segmented(p, W - 40 - 28 - 270, 288, SHOWS, self.settings.get("show", "0.01"), w=90, key="show",
+                          size=14)
+        b.update(bb)
+        p.line([(sx + 28, 352), (W - 68, 352)], LINE, 1.5)
+        p.text((sx + 28, 388), "Sync", 22, "black", TEXT, "lm")
+        p.text((sx + 28, 420), "Keeps your PC and phone times the same, through", 15, "semi", MUTED, "lm")
+        p.text((sx + 28, 442), "your GitHub account. Needs internet to sync.", 15, "semi", MUTED, "lm")
+        has = bool(self.settings.get("sync_key"))
+        p.text((sx + 28, 484), "Key:  " + ("saved on this device" if has else "not added yet"), 16, "bold",
+               GOOD if has else WARN, "lm")
+        for i, line in enumerate(wrap(p, self.sync_msg, 16, "semi", W - 68 - sx - 28)[:3]):
+            p.text((sx + 28, 516 + i * 24), line, 16, "semi", TEXT, "lm")
+        x = button(p, b, "key", sx + 28, 600, "Change key" if has else "Add sync key", fill=CARD2)
+        button(p, b, "syncnow", x + 12, 600, "Sync now", fill=ACCENT if has else CARD2, fg=BG if has else TEXT)
+        keys = ("Keys: space start/stop, N new scramble, 2 = +2, Shift+D = DNF, Ctrl+Z delete, 1-5 tabs"
+                if not self.phone else "Swipe on the timer: left deletes, right new scramble, down +2 / DNF")
+        for i, line in enumerate(wrap(p, keys, 14, "semi", W - 68 - sx - 28)):
+            p.text((sx + 28, 680 + i * 22), line, 14, "semi", FAINT, "lm")
+
+    def draw_detail(self, im, k):
+        s = self.get(self.ui["detail"])
+        mw, mh = 1000, 560
+        m = Pen((mw, mh), CARD, k)
+        b = {}
+        col = WARN if s.get("penalty") == "+2" else RED if s.get("penalty") == "DNF" else TEXT
+        m.text((40, 64), tc.fmt_solve(s), 64, "black", col, "lm")
+        if s.get("penalty") == "+2":
+            m.text((44 + m.width(tc.fmt_solve(s), 64, "black") + 10, 76), f"({tc.fmt(s['ms'])} + 2)", 18, "semi",
+                   MUTED, "lm")
+        m.text((42, 118), when(s["date"], True) + "   ·   " + self.store.session(s["session"])["name"], 16, "semi",
+               MUTED, "lm")
+        m.text((42, 166), "Scramble", 15, "bold", FAINT, "lm")
+        for i, line in enumerate(wrap(m, s["scramble"], 20, "semi", 630)):
+            m.text((42, 198 + i * 30), line, 21, "semi", TEXT, "lm")
+        m.box((mw - 300, 150, mw - 36, 360), 18, CARD2)
+        draw_net(m, s["scramble"], mw - 282, 175, 16)
+        m.text((42, 300), "Note", 15, "bold", FAINT, "lm")
+        m.box((40, 318, mw - 330, 378), 16, CARD2)
+        note = s.get("comment") or "Tap to add a note"
+        m.text((60, 348), note if len(note) < 60 else note[:57] + "...", 17, "semi", TEXT if s.get("comment") else FAINT,
+               "lm")
+        b["comment"] = (40, 318, mw - 330, 378)
+        bb, x = segmented(m, 40, 420, ("OK", "+2", "DNF"), {"": "OK"}.get(s.get("penalty", ""), s.get("penalty")),
+                          w=80, h=46, size=16, key="pen")
+        b.update({("pen", "" if n[1] == "OK" else n[1]): v for n, v in bb.items()})
+        x = button(m, b, "move1", x + 20, 420, "Move to...", h=46)
+        x = button(m, b, "copy", x + 12, 420, "Copy", h=46)
+        x = button(m, b, "delete1", x + 12, 420, "Delete", h=46, fill=RED)
+        button(m, b, "close", mw - 40 - 120, 420, "Close", h=46, w=120, fill=ACCENT, fg=BG)
+        m.text((42, 510), "Esc or tap outside to close" if not self.phone else "Tap outside to close", 13, "semi",
+               FAINT, "lm")
+        im, mx, my = modal_paste(im, m, mw, mh, k)
+        return im, {n: (x0 + mx, y0 + my, x1 + mx, y1 + my) for n, (x0, y0, x1, y1) in b.items()}
+
+    def draw_modal(self, im, k):
+        u, st = self.ui, self.store
+        kind = u["modal"][0]
+        b = {}
+        if kind == "move":
+            others = [(sid, s) for sid, s in st.sessions() if sid != st.data["current"]]
+            mw, mh = 640, 150 + 64 * max(1, len(others)) + 60
+            m = Pen((mw, mh), CARD, k)
+            m.text((36, 50), f"Move {len(u['modal'][1])} solve{'s' if len(u['modal'][1]) != 1 else ''} to", 26,
+                   "black", TEXT, "lm")
+            if not others:
+                m.text((36, 120), "Make another session first (Sessions tab).", 17, "semi", MUTED, "lm")
+            for i, (sid, s) in enumerate(others[:8]):
+                button(m, b, ("moveto", sid), 36, 96 + i * 64, s["name"], size=17, h=52, w=mw - 72)
+            button(m, b, "cancel", mw - 36 - 130, mh - 70, "Cancel", w=130, h=46)
+        elif kind == "new":
+            mw, mh = 760, 420
+            m = Pen((mw, mh), CARD, k)
+            m.text((36, 50), "New session", 28, "black", TEXT, "lm")
+            for i, (kk, lbl, desc) in enumerate((("normal", "Normal", "A regular session: every solve counts."),
+                                                 ("compsim", "Comp Sim", "Rounds of 5, like a competition."),
+                                                 ("playground", "Playground", "For messing about; kept apart."))):
+                y = 96 + i * 82
+                m.box((36, y, mw - 36, y + 68), 18, CARD2)
+                m.text((60, y + 24), lbl, 19, "black", TEXT, "lm")
+                m.text((60, y + 48), desc, 15, "semi", MUTED, "lm")
+                b[("kind", kk)] = (36, y, mw - 36, y + 68)
+            button(m, b, "cancel", mw - 36 - 130, mh - 66, "Cancel", w=130, h=46)
+        else:  # the solves in one average
+            _, n, which = u["modal"]
+            solves = self.solves()
+            if which == "best":
+                end = tc.best_avg_at(solves, n)
+                part = solves[end - n + 1:end + 1] if end is not None else []
+            else:
+                part = solves[-n:]
+            vals = [tc.value(s) for s in part]
+            d = tc.trim(n)
+            order = sorted(range(len(vals)), key=lambda i: math.inf if vals[i] is None else vals[i])
+            dropped = set(order[:d] + order[len(order) - d:])
+            cols = 5 if n <= 25 else 10
+            rows = math.ceil(len(part) / cols)
+            mw = 1100 if n > 5 else 760
+            mh = min(H - 40, 170 + rows * 50 + 40)
+            m = Pen((mw, mh), CARD, k)
+            avg = tc.avg_of(vals) if part else None
+            m.text((36, 50), f"{'Best' if which == 'best' else 'Current'} ao{n}:  {tc.fmt(avg)}", 28, "black", TEXT,
+                   "lm")
+            m.text((38, 92), "In the order you did them. The ones in brackets are dropped.", 15, "semi", MUTED, "lm")
+            cw_ = (mw - 72) / cols
+            for i, s in enumerate(part):
+                r, c = divmod(i, cols)
+                t = tc.fmt_solve(s)
+                m.text((36 + c * cw_ + cw_ / 2, 150 + r * 50), f"({t})" if i in dropped else t, 20,
+                       "semi" if i in dropped else "black", FAINT if i in dropped else TEXT, "mm")
+                b[("solve", s["id"])] = (36 + c * cw_, 128 + r * 50, 36 + (c + 1) * cw_, 172 + r * 50)
+            button(m, b, "cancel", mw - 36 - 120, 28, "Close", w=120, h=44, fill=ACCENT, fg=BG)
+        im, mx, my = modal_paste(im, m, mw, mh, k)
+        out = {n: (x0 + mx, y0 + my, x1 + mx, y1 + my) for n, (x0, y0, x1, y1) in b.items()}
+        if kind == "avg":  # a solve tapped in here opens its card on top
+            out = {(("solve", n[1]) if n[0] == "solve" else n): v for n, v in out.items()}
+        return im, out
+
+
 class Screen:
     def __init__(self):
         self.base, self.key = None, None
@@ -1265,9 +2164,14 @@ class Screen:
         self.track = None   # last face position on screen, kept briefly so the overlay doesn't flicker
         self.cards = {}     # case name -> {"born", "gone"} for fading cases in and out
 
-    def compose(self, coach, frame, det, now, k=1.0, web=False):
+    def compose(self, coach, frame, det, now, k=1.0, web=False, t=None):
         """web: the phone version shows the live camera itself under this picture, so the camera card is left
-        see-through (only the overlay is drawn there)."""
+        see-through (only the overlay is drawn there). t: now in ms on the timer's clock."""
+        pr = coach.practice
+        if pr.tab != "Coach":
+            im = pr.draw(k, time.perf_counter() * 1000 if t is None else t)
+            self.buttons, self.key = pr.buttons, None
+            return im
         if coach.sheet["open"]:
             key = ("sheet", coach.sheet["tab"], coach.sheet["scroll"], k, coach.sheet.get("clip"), coach.sheet.get("puzzles"),
                    len(coach.settings.get("mastered", [])), coach.panel_rev,
@@ -1359,6 +2263,17 @@ class Screen:
         while d.textlength(msg, font=f) > 590 and f.size > 14:
             f = font(f.size - 1, "bold")
         d.text((CAM_BOX[0] + 4, 52), msg, font=f, fill=GOOD if answered else TEXT, anchor="lm")
+        # the app's tabs, small, between the message and the side dots
+        tx0, tx1, ty0, ty1 = 640, 1020, 30, 72
+        d.rounded_rectangle([tx0, ty0, tx1, ty1], 21, fill=CARD)
+        tw = (tx1 - tx0) / len(APP_TABS)
+        for i, name in enumerate(APP_TABS):
+            bx = tx0 + tw * i
+            if name == "Coach":
+                d.rounded_rectangle([bx + 4, ty0 + 4, bx + tw - 4, ty1 - 4], 17, fill=ACCENT)
+            d.text((bx + tw / 2, (ty0 + ty1) / 2), name, font=font(14, "bold"), fill=BG if name == "Coach" else MUTED,
+                   anchor="mm")
+            self.buttons[("apptab", name)] = (bx, ty0, bx + tw, ty1)
         if coach.mode == "full":
             text = f"{len(fresh)}/6 sides"
         elif coach.settings.get("step") == "PLL":
@@ -1573,11 +2488,19 @@ class Camera(threading.Thread):
         self.dark, self.last_found, self.n = False, time.time(), 0
         self.frame, self.frame_t = None, 0.0
         self.allow_white = True  # the window turns this off while reading a last layer (white never shows)
+        self.active = False  # only the Coach tab uses the camera: off, the webcam is let go (its light goes out)
         threading.Thread(target=self.detect, daemon=True).start()
 
     def run(self):
         cap, fails = None, 0
         while self.running:
+            if not self.active:
+                if cap is not None:
+                    cap.release()
+                    cap = None
+                    self.latest, self.frame = None, None
+                time.sleep(0.1)
+                continue
             if cap is None:
                 cap = cv2.VideoCapture(CAMERA, cv2.CAP_DSHOW)
                 cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # always the newest frame, never a queue of old ones
@@ -1691,10 +2614,88 @@ def main():
     cam.start()
     seen = [0.0, None, 0.0, 0.0]  # last detection time, last frame, last drawn, last frame time
 
+    pr = coach.practice
+    shown = [None]  # the timer picture on screen now, so an unchanged one isn't sent again
+    sync_state = {"due": time.time() + 1, "job": None, "result": None, "last": 0.0}
+
+    def run_effects():
+        """Do what the timer tabs asked for that only the window can: text boxes, copying, beeps, syncing."""
+        while pr.effects:
+            ef = pr.effects.pop(0)
+            if ef[0] == "ask":
+                from tkinter import simpledialog
+                pr.answer(ef[1], simpledialog.askstring("Cube Coach", ef[2], initialvalue=ef[3], parent=root))
+            elif ef[0] == "copy":
+                root.clipboard_clear()
+                root.clipboard_append(ef[1])
+            elif ef[0] == "beep":
+                import winsound
+                threading.Thread(target=winsound.Beep, args=(880 if ef[1] == 8 else 1175, 180), daemon=True).start()
+            elif ef[0] == "sync":
+                sync_state["due"] = time.time()
+            elif ef[0] == "sync_soon" and not sync_state["due"]:
+                sync_state["due"] = time.time() + 10  # a few solves in a row go up together
+        seen[2] = 0.0
+
+    def sync_tick():
+        """Start a sync in the background when one is due; take in its result when it's back."""
+        job = sync_state["job"]
+        if job is not None and not job.is_alive():
+            sync_state["job"] = None
+            pr.synced(*sync_state["result"])
+        token, now_ = pr.settings.get("sync_key"), time.time()
+        if not token or sync_state["job"] is not None or pr.live(time.perf_counter() * 1000):
+            return
+        if not sync_state["due"] and now_ - sync_state["last"] > 300:
+            sync_state["due"] = now_  # every 5 minutes, to pick up solves done on the phone
+        if not sync_state["due"] or now_ < sync_state["due"]:
+            return
+        sync_state.update(due=0, last=now_)
+        text, gid = pr.store.text(), pr.settings.get("gist_id")
+
+        def work():
+            import gist_sync
+            try:
+                g, data = gist_sync.sync(token, gid, text)
+                sync_state["result"] = (g, data, None)
+            except gist_sync.SyncError as err:
+                sync_state["result"] = (None, None, str(err))
+            except Exception as err:  # never let a sync problem touch the times
+                sync_state["result"] = (None, None, f"Sync didn't work ({type(err).__name__}). Your times are safe.")
+        sync_state["job"] = threading.Thread(target=work, daemon=True)
+        sync_state["job"].start()
+
+    def close():
+        """Closing: send any solves still waiting (a few seconds at most), then go."""
+        if pr.settings.get("sync_key") and sync_state["due"] and sync_state["job"] is None:
+            try:
+                import gist_sync
+                gist_sync.sync(pr.settings["sync_key"], pr.settings.get("gist_id"), pr.store.text())
+            except Exception:
+                pass
+        root.destroy()
+
+    root.protocol("WM_DELETE_WINDOW", close)
+
+    def key_up(e):
+        if pr.tab != "Coach" or pr.timer.state == "stopped":
+            pr.key_up(e.keysym.lower(), time.perf_counter() * 1000)
+            seen[2] = 0.0
+
     def key(e):
         k = e.keysym.lower()
         if k == "f11":
             toggle_full()
+            return
+        if pr.tab != "Coach":
+            if k == "escape" and pr.timer.state != "running" and not pr.back():
+                toggle_full(False)
+            else:
+                pr.key_down(k, time.perf_counter() * 1000, ctrl=bool(e.state & 4), shift=bool(e.state & 1))
+            run_effects()
+            return
+        if len(k) == 1 and k in "12345" and not coach.sheet["open"]:
+            pr.act(("apptab", APP_TABS[int(k) - 1]))
         elif k == "escape" and coach.sheet.get("puzzles"):
             coach.sheet["puzzles"] = None
             screen.key = None
@@ -1741,12 +2742,20 @@ def main():
         coach.note = f"Saved {len(clip)} frames to {out}. Tell Claude the folder name."
 
     root.bind("<Key>", key)
+    root.bind("<KeyRelease>", key_up)
 
     def click(e):
         x, y = (e.x - view["ox"]) / view["k"], (e.y - view["oy"]) / view["k"]  # back to layout units
+        if pr.tab != "Coach":
+            pr.click(x, y)
+            run_effects()
+            return
         for name, (bx0, by0, bx1, by1) in list(screen.buttons.items()):
             if bx0 <= x <= bx1 and by0 <= y <= by1:
-                if name == "reset":
+                if name[0] == "apptab":
+                    pr.act(name)
+                    run_effects()
+                elif name == "reset":
                     coach.reset()
                 elif name == "debug":
                     report()
@@ -1789,6 +2798,9 @@ def main():
                 break
 
     def wheel(e):
+        if pr.tab != "Coach":
+            pr.scroll(-e.delta / 120 * 96)
+            return
         if coach.sheet["open"] and (coach.sheet.get("clip") is not None or coach.sheet.get("puzzles")):
             return
         if coach.sheet["open"]:
@@ -1829,6 +2841,26 @@ def main():
             come_forward()
         was_front[0] = front
         now = time.time()
+        sync_tick()
+        cam.active = pr.tab == "Coach"
+        if pr.tab != "Coach":  # the timer tabs: redraw often while the timer is live, gently otherwise
+            tms = time.perf_counter() * 1000
+            live = pr.live(tms)
+            if live or now - seen[2] > 0.05:
+                seen[2] = now
+                fit()
+                im = screen.compose(coach, None, None, now, view["k"], t=tms)
+                if pr.effects:
+                    run_effects()
+                if im is not shown[0]:
+                    shown[0] = im
+                    photo = ImageTk.PhotoImage(im)
+                    label.configure(image=photo)
+                    label.image = photo
+            clip_player()
+            root.after(4 if live else 30, loop)
+            return
+        shown[0] = None
         latest = cam.latest
         det = None
         if latest:

@@ -1,6 +1,6 @@
 """Cube Coach on a phone: the PC app's own code (cfop, vision, cube_coach) run in the browser by Pyodide.
 This file only stands in for the Tk window and the camera thread; index.html shows the picture and the camera."""
-import sys, time, types
+import json, sys, time, types
 
 import numpy as np
 import cv2
@@ -10,6 +10,7 @@ sys.modules.setdefault("tkinter", types.ModuleType("tkinter"))
 sys.modules["PIL.ImageTk"] = types.ModuleType("PIL.ImageTk")
 
 import coach_app as app  # cube_coach.pyw, copied under an importable name
+import timer_core as tc
 import vision
 
 
@@ -23,9 +24,27 @@ class _Now:  # the full-cube read runs in a thread on the PC; the browser has no
 
 app.threading = types.SimpleNamespace(Thread=_Now)
 
+# count every write to the saved files, so the page copies them to the phone's storage only when they change
+_rev = [0]
+
+
+def _counted(f):
+    def wrapped(*a, **kw):
+        out = f(*a, **kw)
+        _rev[0] += 1
+        return out
+    return wrapped
+
+
+app.save_settings = _counted(app.save_settings)
+app.Coach._write_vault = _counted(app.Coach._write_vault)
+tc.Store.save = _counted(tc.Store.save)
+
 coach, screen, steady = app.Coach(), app.Screen(), vision.Steady()
-state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0}
-FILES = ("settings.json", "vault.json")
+practice = coach.practice
+practice.phone = True
+state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0, "shown": None}
+FILES = ("settings.json", "vault.json", "times.json")
 
 
 def files():
@@ -39,10 +58,28 @@ def files():
     return out
 
 
-def step(rgba, w, h, k):
-    """One go round the PC app's loop. rgba: the camera picture (or None), k: screen pixels per layout unit.
-    Returns the picture to show (RGBA bytes) and where a clip should play."""
+def _effects():
+    out = []
+    while practice.effects:
+        out.append(list(practice.effects.pop(0)))
+    return json.dumps(out)
+
+
+def step(rgba, w, h, k, t=None):
+    """One go round the PC app's loop. rgba: the camera picture (or None), k: screen pixels per layout unit,
+    t: performance.now(), the clock the finger presses use. Returns the picture to show (RGBA bytes, or None
+    when it hasn't changed), where a clip should play, and what the page should do."""
     now = time.time()
+    t = time.perf_counter() * 1000 if t is None else t
+    if practice.tab != "Coach":
+        im = screen.compose(coach, None, None, now, k, web=True, t=t)
+        same = im is state["shown"]
+        state["shown"] = im
+        img = None if same else im.convert("RGBA")
+        return {"img": None if same else img.tobytes(), "w": img.width if img else 0, "h": img.height if img else 0,
+                "clip": None, "camera": False, "camera_on": False, "live": practice.live(t), "saved": _rev[0],
+                "effects": _effects()}
+    state["shown"] = None
     frame = None
     if rgba is not None:
         rgba = rgba.to_py() if hasattr(rgba, "to_py") else rgba
@@ -68,14 +105,20 @@ def step(rgba, w, h, k):
     if coach.sheet["open"] and coach.sheet.get("clip") is not None and not coach.sheet.get("puzzles"):
         clip = dict(app.SHEET[coach.sheet["clip"]]["video"], box=list(coach.sheet["video_box"]))
     return {"img": im.tobytes(), "w": im.width, "h": im.height, "clip": clip,
-            "camera": not coach.sheet["open"]}
+            "camera": not coach.sheet["open"], "camera_on": True, "live": False, "saved": _rev[0],
+            "effects": _effects()}
 
 
 def click(x, y):
     """A tap at (x, y) in layout units: the same buttons as a mouse click on the PC."""
+    if practice.tab != "Coach":
+        practice.click(x, y)
+        return
     for name, (bx0, by0, bx1, by1) in list(screen.buttons.items()):
         if bx0 <= x <= bx1 and by0 <= y <= by1:
-            if name == "reset":
+            if name[0] == "apptab":
+                practice.act(name)
+            elif name == "reset":
                 coach.reset()
             elif name == "debug":
                 coach.note = "Bad-scan reports only save on the PC version."
@@ -116,8 +159,66 @@ def click(x, y):
             return
 
 
+def press(x, y, t):
+    """A finger goes down. True if the timer takes it (hold to start, or a stop); False for a tap on a button."""
+    tm = practice.timer
+    if practice.tab != "Timer":
+        return False
+    if tm.state == "running":
+        practice.press(t)
+        return True
+    if practice.ui["modal"] or practice.ui["detail"] or practice.hit(x, y) is not None:
+        return False
+    practice.press(t)
+    return True
+
+
+def lift(dx, dy, t):
+    """The finger the timer took comes up after moving (dx, dy) layout units: a swipe, or let go to start."""
+    tm = practice.timer
+    far = max(abs(dx), abs(dy)) > 80
+    if tm.state in ("holding", "inspect_hold") and far:
+        tm.state = "idle" if tm.state == "holding" else "inspect"
+        horizontal = abs(dx) > abs(dy)
+        practice.swipe(("left" if dx < 0 else "right") if horizontal else ("down" if dy > 0 else None))
+    else:
+        practice.release(t)
+
+
+def cancel_hold():
+    """The phone took the touch away (a call, a system gesture): don't start the timer."""
+    tm = practice.timer
+    if tm.state in ("holding", "inspect_hold"):
+        tm.state = "idle" if tm.state == "holding" else "inspect"
+
+
+def answer(kind, text):
+    practice.answer(kind, text)
+
+
+def sync_info():
+    return {"key": practice.settings.get("sync_key") or "", "gist": practice.settings.get("gist_id") or ""}
+
+
+def sync_merge(remote_text):
+    """Merge the gist's times into this phone's, and give back what the gist should hold now."""
+    if remote_text:
+        try:
+            practice.store.take(json.loads(remote_text))
+        except ValueError:
+            pass
+    return practice.store.text()
+
+
+def sync_done(gist_id, error):
+    practice.synced(gist_id or None, None, error or None)
+
+
 def drag(dy):
     """A finger drag of dy layout units (up is negative): scrolls the sheet, or the vault a card at a time."""
+    if practice.tab != "Coach":
+        practice.scroll(-dy)
+        return 1
     if coach.sheet["open"]:
         if coach.sheet.get("clip") is None and not coach.sheet.get("puzzles"):
             coach.sheet["scroll"] = max(0, min(coach.sheet["max"], coach.sheet["scroll"] - dy))
@@ -130,6 +231,8 @@ def drag(dy):
 
 def back():
     """The phone's back gesture: close whatever is open on top, like Esc on the PC."""
+    if practice.tab != "Coach":
+        return practice.back()
     if coach.sheet.get("puzzles"):
         coach.sheet["puzzles"] = None
     elif coach.sheet.get("clip") is not None:
