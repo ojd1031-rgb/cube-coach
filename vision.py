@@ -1,6 +1,8 @@
 """Seeing the cube: find one side anywhere in a webcam frame, and sort sticker colours into the six cube colours."""
 import itertools
 
+import math
+
 import cv2
 import numpy as np
 
@@ -68,10 +70,16 @@ def _junction_grids(gray, side, limit=25):
     if len(xs) < 4:
         return []
     order = np.argsort(-dens[ys, xs])
-    J = []
-    for x, y in zip(xs[order], ys[order]):  # one point per dark star: up close a star shows as several dark spots
-        if all((x - a) ** 2 + (y - b) ** 2 > (side / 30) ** 2 for a, b in J):
+    # one point per dark star: up close a star shows as several dark spots. A coarse grid of cells one spacing wide
+    # means each spot is only checked against kept spots in the 9 cells round it (the same result, far fewer checks).
+    r2, cell = (side / 30) ** 2, max(1.0, side / 30)
+    J, cells = [], {}
+    for x, y in zip(xs[order].tolist(), ys[order].tolist()):
+        cx, cy = int(x // cell), int(y // cell)
+        if all((x - a) ** 2 + (y - b) ** 2 > r2 for gx in (cx - 1, cx, cx + 1) for gy in (cy - 1, cy, cy + 1)
+               for a, b in cells.get((gx, gy), ())):
             J.append((x, y))
+            cells.setdefault((cx, cy), []).append((x, y))
             if len(J) >= 160:
                 break
     if len(J) < 4:
@@ -81,24 +89,32 @@ def _junction_grids(gray, side, limit=25):
     quads = []
     ref = np.float32([[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]])
     ks = np.float32([[c, r] for r in (-1, 0, 1) for c in (-1, 0, 1)])
+    Jx, Jy = J[:, 0].astype(np.float64), J[:, 1].astype(np.float64)
+    P = J.tolist()  # plain floats: the small sums below are much quicker without numpy
     for i in range(len(J)):
         cand = np.flatnonzero((d[i] > side / 40) & (d[i] < side / 2.5))
-        near = cand[np.argsort(d[i][cand])][:6]  # a face's junctions are each other's nearest neighbours
+        near = cand[np.argsort(d[i][cand])][:6].tolist()  # a face's junctions are each other's nearest neighbours
+        xi, yi = P[i]
+        vec = {a: (P[a][0] - xi, P[a][1] - yi) for a in near}
+        lens = {a: math.hypot(*vec[a]) for a in near}
         for a in near:
-            u = J[a] - J[i]
+            ux, uy = vec[a]
+            lu = lens[a]
             for b in near:
                 if b == a:
                     continue
-                v = J[b] - J[i]
-                lu, lv = np.linalg.norm(u), np.linalg.norm(v)
-                if not 0.7 < lu / lv < 1.43 or abs(u @ v) > 0.35 * lu * lv or u[0] * v[1] - u[1] * v[0] <= 0:
+                vx, vy = vec[b]
+                lv = lens[b]
+                dot = ux * vx + uy * vy
+                if not 0.7 < lu / lv < 1.43 or abs(dot) > 0.35 * lu * lv or ux * vy - uy * vx <= 0:
                     continue  # one piece apart both ways, roughly square, and v clockwise from u (never mirrored)
-                far = J[i] + u + v
-                k = int(np.argmin(np.linalg.norm(J - far, axis=1)))
-                miss = np.linalg.norm(J[k] - far) / ((lu + lv) / 2)
+                fx, fy = xi + ux + vx, yi + uy + vy
+                dd = (Jx - fx) ** 2 + (Jy - fy) ** 2
+                k = int(dd.argmin())
+                miss = math.sqrt(dd[k]) / ((lu + lv) / 2)
                 if miss > 0.2:
                     continue
-                badness = abs(np.log(lu / lv)) + abs(u @ v) / (lu * lv) + miss
+                badness = abs(math.log(lu / lv)) + abs(dot) / (lu * lv) + miss
                 quads.append((badness, np.float32([J[i], J[a], J[b], J[k]])))
     quads.sort(key=lambda q: q[0])
     out, centres = [], []
@@ -298,23 +314,26 @@ def _read(frame, pts, ks, hit, match, scale, allow_white):
         return None
     grid = grid / scale
     r = max(2, int(pitch / scale * 0.18))
-    colors, flat = [], []
-    for x, y in grid.astype(int):
-        patch = frame[max(0, y - r): y + r, max(0, x - r): x + r]
-        if patch.size == 0:
-            return None
-        px = patch.reshape(-1, 3).astype(float)
-        colors.append(np.median(px, axis=0))
-        flat.append(px.std(0).max() < 22)  # one even colour, not an edge or a finger tip
-    colors, flat = np.array(colors), np.array(flat)
+    patches = [frame[max(0, y - r): y + r, max(0, x - r): x + r].reshape(-1, 3) for x, y in grid.astype(int)]
+    if any(px.size == 0 for px in patches):
+        return None
+    if len({px.shape for px in patches}) == 1:  # the usual case: all 9 at once (the same numbers, much quicker)
+        P = np.stack(patches).astype(float)
+        colors, flat = np.median(P, axis=1), P.std(1).max(1) < 22
+    else:  # some cut off by the picture's edge
+        colors = np.array([np.median(px.astype(float), axis=0) for px in patches])
+        flat = np.array([px.astype(float).std(0).max() < 22 for px in patches])  # one even colour, not an edge
     # each square must be one even colour over most of its width (a real piece); an oversized or misplaced grid
     # straddles gaps and background
     R = max(3, int(pitch / scale * 0.3))
-    wide = 0
-    for x, y in grid.astype(int):
-        step = max(1, R // 6)
-        patch = frame[max(0, y - R): y + R: step, max(0, x - R): x + R: step].reshape(-1, 3).astype(float)
-        wide += patch.size > 0 and np.percentile(np.abs(patch - np.median(patch, 0)).max(1), 80) < 30
+    step = max(1, R // 6)
+    wides = [frame[max(0, y - R): y + R: step, max(0, x - R): x + R: step].reshape(-1, 3).astype(float)
+             for x, y in grid.astype(int)]
+    if len({px.shape for px in wides}) == 1 and wides[0].size:  # all 9 at once
+        P = np.stack(wides)
+        wide = int((np.percentile(np.abs(P - np.median(P, 1, keepdims=True)).max(2), 80, axis=1) < 30).sum())
+    else:
+        wide = sum(bool(px.size > 0 and np.percentile(np.abs(px - np.median(px, 0)).max(1), 80) < 30) for px in wides)
     if wide < 8:
         return None
     bright = colors * min(3.0, 220.0 / max(1.0, float(colors.max())))  # judge colours as if the room were well lit

@@ -512,22 +512,38 @@ def cam_mask(size, k):
     return rounded_mask(size, round(26 * k))
 
 
+SUPER = 2  # Pen draws this many times bigger and shrinks, for smooth edges; the phone uses 1 (its screen is dense
+           # enough, and shrinking big pictures is the slowest thing Pillow does there)
+
+
+@functools.lru_cache(512)
+def _shadow_mask(w, h, r, lift, blur, strength):
+    """A soft card shadow as a mask (all in pixels), worked out at a quarter size; cards of one size share it."""
+    q, pad = 4, blur * 2 + lift
+    sw, sh = int((w + 2 * pad) / q) + 1, int((h + 2 * pad) / q) + 1
+    m = Image.new("L", (sw, sh), 0)
+    ImageDraw.Draw(m).rounded_rectangle([pad / q, (pad + lift) / q, (w + pad) / q, (h + pad + lift) / q], r / q,
+                                        fill=strength)
+    return m.filter(ImageFilter.GaussianBlur(blur / q)).resize((sw * q, sh * q), Image.BILINEAR), pad
+
+
 class Pen:
-    """Draws at twice the final size and shrinks, so rounded shapes and text come out smooth at any window size.
+    """Draws at SUPER times the final size and shrinks, so rounded shapes and text come out smooth at any window size.
     Everything is given in layout units; k is how many screen pixels one unit is."""
 
     def __init__(self, size, bg, k=1.0):
-        self.k, self.S, self.size = k, 2 * k, size
+        self.k, self.S, self.size = k, SUPER * k, size
         self.im = Image.new("RGB", (round(size[0] * self.S), round(size[1] * self.S)), bg)
         self.d = ImageDraw.Draw(self.im)
 
     def _w(self, width):
         return max(1, round(width * self.S))
 
-    def box(self, b, r, fill, outline=None, width=1):
+    def box(self, b, r, fill, outline=None, width=1, shadow=True):
         r = min(r * 1.2, (b[2] - b[0]) / 2, (b[3] - b[1]) / 2)  # chunkier, softer corners everywhere
         if fill == CARD and b[3] - b[1] > 40:  # glass cards float: a soft shadow under, a hairline edge round
-            self.shadow(b, r)
+            if shadow:
+                self.shadow(b, r)
             if outline is None:
                 outline, width = LINE, 1
         x0, y0, x1, y1 = (round(v * self.S) for v in b)
@@ -537,15 +553,11 @@ class Pen:
 
     def shadow(self, b, r, lift=8, blur=16, strength=38):
         """A soft drop shadow under a card, worked out at a quarter size so it stays cheap on the phone."""
-        S, q = self.S, 4
-        pad = (blur * 2 + lift) * S
-        x0, y0, x1, y1 = (v * S for v in b)
-        w, h = int((x1 - x0 + 2 * pad) / q) + 1, int((y1 - y0 + 2 * pad) / q) + 1
-        m = Image.new("L", (w, h), 0)
-        ImageDraw.Draw(m).rounded_rectangle([pad / q, (pad + lift * S) / q, (x1 - x0 + pad) / q,
-                                             (y1 - y0 + pad + lift * S) / q], r * S / q, fill=strength)
-        m = m.filter(ImageFilter.GaussianBlur(blur * S / q)).resize((w * q, h * q), Image.BILINEAR)
-        self.im.paste(Image.new("RGB", m.size, SHADOW), (int(x0 - pad), int(y0 - pad)), m)
+        S = self.S
+        x0, y0 = round(b[0] * S), round(b[1] * S)
+        m, pad = _shadow_mask(round((b[2] - b[0]) * S), round((b[3] - b[1]) * S), round(r * S), round(lift * S),
+                              max(1, round(blur * S)), strength)
+        self.im.paste(SHADOW, (x0 - pad, y0 - pad, x0 - pad + m.width, y0 - pad + m.height), m)
 
     def dot(self, x, y, r, fill, outline=None, width=1):
         self.d.ellipse([(x - r) * self.S, (y - r) * self.S, (x + r) * self.S, (y + r) * self.S], fill=fill,
@@ -565,7 +577,8 @@ class Pen:
         self.d.line([(x * self.S, y * self.S) for x, y in pts], fill=fill, width=self._w(width), joint="curve")
 
     def done(self):
-        return self.im.resize((round(self.size[0] * self.k), round(self.size[1] * self.k)), Image.LANCZOS)
+        size = (round(self.size[0] * self.k), round(self.size[1] * self.k))
+        return self.im if self.im.size == size else self.im.resize(size, Image.LANCZOS)
 
 
 _scaled_fonts = {}
@@ -617,15 +630,37 @@ class SDraw:
         return self.d.textlength(text, font=self._f(font)) / self.k
 
 
+_wraps = {}
+
+
 def wrap(p, words, size, weight, maxw):
-    lines, cur = [], ""
+    """Split words into lines that fit maxw (remembered: the same text at the same size always splits the same)."""
+    key = (words, size, weight, round(maxw, 1), p.S)
+    if key not in _wraps:
+        if len(_wraps) > 4000:
+            _wraps.clear()
+        _wraps[key] = _wrap(p, words, size, weight, maxw)
+    return list(_wraps[key])
+
+
+@functools.lru_cache(8192)
+def _word_w(word, size, weight, S):
+    return ImageDraw.Draw(Image.new("L", (1, 1))).textlength(word, font=font(round(size * S), weight)) / S
+
+
+def _wrap(p, words, size, weight, maxw):
+    """Each word is measured once (and remembered); a line's width is its words plus the spaces between."""
+    space = _word_w(" ", size, weight, p.S)
+    lines, cur, cw = [], [], 0.0
     for w in words.split():
-        if cur and p.width(cur + " " + w, size, weight) > maxw:
-            lines.append(cur)
-            cur = w
+        ww = _word_w(w, size, weight, p.S)
+        if cur and cw + space + ww > maxw:
+            lines.append(" ".join(cur))
+            cur, cw = [w], ww
         else:
-            cur = (cur + " " + w).strip()
-    return lines + [cur] if cur else lines
+            cw = cw + space + ww if cur else ww
+            cur.append(w)
+    return lines + [" ".join(cur)] if cur else lines
 
 
 def even_wrap(p, words, size, weight, maxw):
@@ -1350,6 +1385,21 @@ def shade_pressed(im, buttons, k, which):
     return im
 
 
+@functools.lru_cache(4096)
+def card_face(label, date, penalty, on, noted, cw, ch, tsize, dsize, S):
+    """One Times card (no shadow), drawn once and reused: scrolling and new solves only draw what's new.
+    S: the pixels per layout unit of the strip it goes on (it is drawn straight at that size)."""
+    g = Pen((cw, ch), CARD, S / SUPER)
+    g.box((0, 0, cw, ch), 16, CARD, outline=ACCENT if on else None, width=3 if on else 1, shadow=False)
+    col = WARN if penalty == "+2" else RED if penalty == "DNF" else TEXT
+    g.text((cw / 2, ch * .4), label, tsize, "black", col, "mm")
+    g.text((cw / 2, ch * .74), date, dsize, "semi", FAINT, "mm")
+    if noted:
+        g.dot(cw - 14, 14, 4, ACCENT)
+    face = g.im  # already at the strip's own (drawing) size: no shrinking needed
+    return face, rounded_mask(face.size, round(min(16 * 1.2, cw / 2, ch / 2) * S))
+
+
 def steady_text(width, put, cx, s):
     """Lay out s with every digit in the same width cell, so a running time doesn't wiggle as it counts."""
     dw = max(width(c) for c in "0123456789")
@@ -1504,6 +1554,7 @@ class Practice:
                    "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0}
         self.sync_msg = "Not set up yet." if not settings.get("sync_key") else "Waiting to sync..."
         self.key, self.base, self.rev = None, None, 0
+        self._ckey = self._skey = self._grid_args = self._strip = None  # caches for draw()
         self.flash = None  # (button, until): the button just used, shaded briefly
         self.pressed = None  # the button under a finger right now (phone), shaded darker until it lifts
         self._stats = (None, None)
@@ -1616,6 +1667,7 @@ class Practice:
             return
         if self.tab == "Times":
             self.ui["scroll"] = max(0, min(self.ui["max"], self.ui["scroll"] + dy))
+            return  # only the grid moves: draw() redoes just that part
         elif self.tab == "Sessions":
             self.ui["sscroll"] = max(0, min(self.ui.get("smax", 0), self.ui["sscroll"] + dy))
         else:
@@ -1844,33 +1896,39 @@ class Practice:
             return self.draw_live(k, t)
         note = self.note if time.time() - self.note_t < 3 else ""
         fl = self.flash if self.flash and time.time() < self.flash[1] else None
-        key = (self.tab, self.store.rev, self.rev, k, note, fl, self.pressed)
-        if key == self.key:
-            return self.base
-        self.key = key
-        p = Pen((W, H), BG, k)
-        b = {}
-        if self.tab == "Timer":
-            (self.draw_timer_p if PORTRAIT else self.draw_timer)(p, b, note)
-        elif self.tab == "Times":
-            (self.draw_times_p if PORTRAIT else self.draw_times)(p, b, k, note)
-        elif self.tab == "Stats":
-            (self.draw_stats_p if PORTRAIT else self.draw_stats)(p, b)
-        else:
-            (self.draw_sessions_p if PORTRAIT else self.draw_sessions)(p, b, note)
-        b.update(draw_tabbar(p, self.tab, BAR, 18 if PORTRAIT else 13))
-        im = p.done()
-        if self.tab == "Times" and getattr(self, "_grid", None) is not None:
-            g, top = self._grid
-            im.paste(g.crop((0, top, g.width, min(g.height, top + round((self.grid()[3] - self.grid()[1]) * k)))),
-                     (round((self.grid()[0] - 40) * k), round(self.grid()[1] * k)))
-        if self.ui["detail"] and self.get(self.ui["detail"]):
-            im, b = self.draw_detail(im, k)
-        elif self.ui["modal"]:
-            im, b = self.draw_modal(im, k)
-        im = shade_pressed(im, b, k, [(fl and fl[0], 26), (self.pressed, 42)])
-        self.base, self.buttons = im, b
-        return im
+        key = (self.tab, self.store.rev, self.rev, k, note)
+        if key != self.key:  # the content changed: draw the tab (the Times grid is laid over it below)
+            self.key, self._ckey = key, None
+            p = Pen((W, H), BG, k)
+            b = {}
+            self._grid_args = None
+            if self.tab == "Timer":
+                (self.draw_timer_p if PORTRAIT else self.draw_timer)(p, b, note)
+            elif self.tab == "Times":
+                (self.draw_times_p if PORTRAIT else self.draw_times)(p, b, k, note)
+            elif self.tab == "Stats":
+                (self.draw_stats_p if PORTRAIT else self.draw_stats)(p, b)
+            else:
+                (self.draw_sessions_p if PORTRAIT else self.draw_sessions)(p, b, note)
+            b.update(draw_tabbar(p, self.tab, BAR, 18 if PORTRAIT else 13))
+            self._head, self._head_b = p.done(), b
+        ckey = (key, self.ui["scroll"] if self._grid_args else None)
+        if ckey != self._ckey:  # scrolling only redoes this part: the grid strip is reused while it covers the view
+            self._ckey, self._skey = ckey, None
+            im, b = self._head, dict(self._head_b)
+            if self._grid_args:
+                im = im.copy()
+                self.grid_layer(im, b, k)
+            if self.ui["detail"] and self.get(self.ui["detail"]):
+                im, b = self.draw_detail(im, k)
+            elif self.ui["modal"]:
+                im, b = self.draw_modal(im, k)
+            self._clean, self.buttons = im, b
+        skey = (ckey, fl and fl[0], self.pressed)
+        if skey != self._skey:  # a press only shades a button on the finished picture
+            self._skey = skey
+            self.base = shade_pressed(self._clean, self.buttons, k, [(fl and fl[0], 26), (self.pressed, 42)])
+        return self.base
 
     def draw_live(self, k, t):
         """While holding, inspecting or solving: only the big number, drawn plainly so it keeps up."""
@@ -2029,32 +2087,42 @@ class Practice:
         if not items:
             p.text((W / 2, self.grid()[1] + 200), "No solves yet. Do one on the Timer tab."
                    if not u["search"] and u["filter"] == "All" else "No times match.", 22, "semi", MUTED, "mm")
-            self._grid = None
+            self._grid_args = None
             return
-        # only the rows that show are drawn, on their own strip, then pasted under the header
-        r0, r1 = int(top // (ch + gap)), min(rows, int((top + gh) // (ch + gap)) + 1)
-        pad = 40
-        g = Pen((gw + 2 * pad, (r1 - r0) * (ch + gap) + 4 + pad), BG, k)
-        sel = u["select"] or set()
-        for i in range(r0 * cols, min(len(items), r1 * cols)):
-            s = items[i]
-            r, c = divmod(i, cols)
-            x, y = 2 + c * (cw + gap), 2 + (r - r0) * (ch + gap)
-            on = s["id"] in sel
-            gx = x + pad
-            g.box((gx, y, gx + cw, y + ch), 16, CARD, outline=ACCENT if on else None, width=3 if on else 1)
-            col = WARN if s.get("penalty") == "+2" else RED if s.get("penalty") == "DNF" else TEXT
-            g.text((gx + cw / 2, y + ch * .4), tc.fmt_solve(s), tsize, "black", col, "mm")
-            g.text((gx + cw / 2, y + ch * .74), when(s["date"]), dsize, "semi", FAINT, "mm")
-            if s.get("comment"):
-                g.dot(gx + cw - 14, y + 14, 4, ACCENT)
-            sy = self.grid()[1] + r * (ch + gap) - top
-            vy0, vy1 = max(self.grid()[1], sy), min(self.grid()[3], sy + ch)
-            if vy1 > vy0:
-                b[("solve", s["id"])] = (self.grid()[0] + x, vy0, self.grid()[0] + x + cw, vy1)
-        self._grid = (g.done(), round((top - r0 * (ch + gap)) * k))
+        self._grid_args = (items, cols, ch, tsize, dsize, gap, cw, rows)
         if u["max"] and not PORTRAIT:
             p.text((W - 40, 820), "Scroll for more", 13, "semi", FAINT, "rm")
+
+    def grid_layer(self, im, b, k):
+        """Paste the visible part of the Times grid onto im and add its cards' buttons. The cards are drawn on a strip
+        a few screens tall and reused while scrolling stays inside it, so a scroll is just a crop and a paste."""
+        items, cols, ch, tsize, dsize, gap, cw, rows = self._grid_args
+        u, (gx0, gy0, gx1, gy1) = self.ui, self.grid()
+        gw, gh, top, pitch, pad = gx1 - gx0, gy1 - gy0, u["scroll"], ch + gap, 40
+        r0, r1 = int(top // pitch), min(rows, int((top + gh) // pitch) + 1)
+        st = getattr(self, "_strip", None)
+        if st is None or st[0] != self.key or not (st[1] <= r0 and r1 <= st[2]):
+            c0, c1 = max(0, r0 - 6), min(rows, r1 + 14)
+            g = Pen((gw + 2 * pad, (c1 - c0) * pitch + 4 + pad), BG, k)
+            sel = u["select"] or set()
+            for i in range(c0 * cols, min(len(items), c1 * cols)):
+                s = items[i]
+                r, c = divmod(i, cols)
+                x, y = pad + 2 + c * (cw + gap), 2 + (r - c0) * pitch
+                g.shadow((x, y, x + cw, y + ch), min(16 * 1.2, cw / 2, ch / 2))
+                face, mask = card_face(tc.fmt_solve(s), when(s["date"]), s.get("penalty", ""), s["id"] in sel,
+                                       bool(s.get("comment")), round(cw, 2), ch, tsize, dsize, g.S)
+                g.im.paste(face, (round(x * g.S), round(y * g.S)), mask)
+            st = self._strip = (self.key, c0, c1, g.done())
+        _, c0, _, img = st
+        y0 = round((top - c0 * pitch) * k)
+        im.paste(img.crop((0, y0, img.width, min(img.height, y0 + round(gh * k)))), (round((gx0 - pad) * k), round(gy0 * k)))
+        for i in range(r0 * cols, min(len(items), r1 * cols)):
+            r, c = divmod(i, cols)
+            x, sy = 2 + c * (cw + gap), gy0 + r * pitch - top
+            vy0, vy1 = max(gy0, sy), min(gy1, sy + ch)
+            if vy1 > vy0:
+                b[("solve", items[i]["id"])] = (gx0 + x, vy0, gx0 + x + cw, vy1)
 
     def draw_stats(self, p, b):
         s, solves, sess = self.stats(), self.solves(), self.store.session()
@@ -2630,12 +2698,77 @@ class Screen:
                 else:
                     self.base, self.buttons = draw_sheet(coach, k)
             return self.base
+        answered = bool(coach.live and coach.live["answer"])
+        msg = coach.guide()
+        if answered and coach.result and coach.result.get("case"):
+            msg = f"{coach.result['case']['id']}: the algorithm is " + ("below" if PORTRAIT else "on the right")
         key = (coach.result and coach.result["version"], coach.note, coach.settings.get("advanced"), coach.guide(),
-               coach.panel_rev, coach.vault_open, coach.vault_scroll, k)
-        if key != self.key:
+               coach.panel_rev, coach.vault_open, coach.vault_scroll, k, msg, answered, coach.settings.get("step"),
+               coach.calibrating)
+        if key != self.key:  # everything that doesn't move with the camera is drawn here, once, not every frame
             self.key = key
             self.base = Image.new("RGBA" if web else "RGB", (round(W * k), round(H * k)), BG)
             self.base.paste(draw_panel(coach, k * PANEL_ZOOM), (round(PX * k), round(PY * k)))
+            d_ = SDraw(self.base, k, (W, H))
+            sb = {}
+            # step picker and buttons for every keyboard shortcut
+            yr = CAM_BOX[3] + 14
+            if not PORTRAIT:
+                d_.text((CAM_BOX[0] + 4, yr + 18), "Step", font=font(15, "bold"), fill=MUTED, anchor="lm")
+            big = PORTRAIT  # upright on the phone: bigger controls, no keyboard hints, no PC-only buttons
+            fs = 19 if big else 15
+            sx, sh = CAM_BOX[0] + (0 if big else 52), 60 if big else 36
+            pinned = coach.settings.get("step", "Auto")
+            steps = (("Auto", "Auto", 86), ("F2L", "First layers", 150), ("LL", "Last layer", 140)) if big else \
+                (("Auto", "Auto", 64), ("F2L", "First layers", 120), ("LL", "Last layer", 110))
+            d_.rounded_rectangle([sx, yr, sx + sum(w for *_, w in steps), yr + sh], sh / 2, fill=CARD)
+            for name, label, sw in steps:
+                box = (sx, yr, sx + sw, yr + sh)
+                sx += sw
+                if name == pinned:
+                    d_.rounded_rectangle([box[0] + 3, yr + 3, box[2] - 3, yr + sh - 3], sh / 2 - 3, fill=ACCENT)
+                d_.text(((box[0] + box[2]) / 2, yr + sh / 2), label, font=font(fs, "bold"),
+                       fill=WHITE if name == pinned else TEXT, anchor="mm")
+                sb[("step", name)] = box
+            bx = CAM_BOX[2]
+            items = ((("reset", "Start over"), ("calib", "Stop" if coach.calibrating else "Calibrate"),
+                      ("sheet", "Algorithms")) if big else
+                     (("debug", "Report bad scan  D"), ("reset", "Start over  R"), ("full", "Full screen  F11"),
+                      ("calib", "Stop calibrating" if coach.calibrating else "Calibrate  C"), ("sheet", "Algorithms  L")))
+            for key_, label in items:
+                w = d_.textlength(label, font=font(fs - 1, "semi")) + (34 if big else 28)
+                box = (bx - w, yr, bx, yr + sh)
+                d_.rounded_rectangle(box, sh / 2, fill=CARD, outline=LINE, width=1)
+                d_.text(((box[0] + box[2]) / 2, yr + sh / 2), label, font=font(fs - 1, "semi"), fill=TEXT, anchor="mm")
+                sb[key_] = box
+                bx -= w + 10
+            # top band: what to do next
+            f = font(26 if PORTRAIT else 20, "bold")
+            while d_.textlength(msg, font=f) > (840 if PORTRAIT else 590) and f.size > 14:
+                f = font(f.size - 1, "bold")
+            d_.text((CAM_BOX[0] + 4, 52), msg, font=f, fill=GOOD if answered else TEXT, anchor="lm")
+            dy = 50 if PORTRAIT else 0  # upright, the side dots get their own line under the message
+            if PORTRAIT:  # the tab bar sits at the bottom, as on the other tabs (drawn once per size, then reused)
+                if getattr(self, "_tb", (None,))[0] != (k, self.base.mode):
+                    tb = Pen((BAR[2] - BAR[0] + 60, BAR[3] - BAR[1] + 40), BG, k)
+                    tbb = {n_: (v[0] + BAR[0] - 30, v[1] + BAR[1] - 10, v[2] + BAR[0] - 30, v[3] + BAR[1] - 10) for n_, v in
+                           draw_tabbar(tb, "Coach", (30, 10, BAR[2] - BAR[0] + 30, BAR[3] - BAR[1] + 10), 18).items()}
+                    self._tb = ((k, self.base.mode), tb.done().convert(self.base.mode), tbb)
+                self.base.paste(self._tb[1], (round((BAR[0] - 30) * k), round((BAR[1] - 10) * k)))
+                sb.update(self._tb[2])
+            tx0, tx1, ty0, ty1 = (630, 1030, 22, 78) if coach.practice.phone else (640, 1020, 30, 72)
+            tw = (tx1 - tx0) / len(APP_TABS)
+            if not PORTRAIT:
+                d_.rounded_rectangle([tx0, ty0, tx1, ty1], 21, fill=CARD, outline=LINE, width=1)
+            for i, name in ([] if PORTRAIT else enumerate(APP_TABS)):
+                bx = tx0 + tw * i
+                if name == "Coach":
+                    d_.rounded_rectangle([bx + 4, ty0 + 4, bx + tw - 4, ty1 - 4], 17, fill=ACCENT)
+                d_.text((bx + tw / 2, (ty0 + ty1) / 2), name, font=font(16 if coach.practice.phone else 14, "bold"),
+                       fill=WHITE if name == "Coach" else MUTED,
+                       anchor="mm")
+                sb[("apptab", name)] = (bx, ty0, bx + tw, ty1)
+            self._static_buttons = sb
         im = self.base.copy()
         cw, ch = CAM_BOX[2] - CAM_BOX[0], CAM_BOX[3] - CAM_BOX[1]
         cws, chs = round(cw * k), round(ch * k)
@@ -2676,70 +2809,10 @@ class Screen:
             view = view if web else view.convert("RGB")
             im.paste(view, (round(CAM_BOX[0] * k), round(CAM_BOX[1] * k)), cam_mask(view.size, k))
         x, y = CAM_BOX[0] + 16, CAM_BOX[1] + 16
-        pill(d, x, y, f"STEP  {coach.step()}", 14, ACCENT, BG, "black")
-        # step picker and buttons for every keyboard shortcut
-        self.buttons = {}
-        yr = CAM_BOX[3] + 14
-        if not PORTRAIT:
-            d.text((CAM_BOX[0] + 4, yr + 18), "Step", font=font(15, "bold"), fill=MUTED, anchor="lm")
-        big = PORTRAIT  # upright on the phone: bigger controls, no keyboard hints, no PC-only buttons
-        fs = 19 if big else 15
-        sx, sh = CAM_BOX[0] + (0 if big else 52), 60 if big else 36
-        pinned = coach.settings.get("step", "Auto")
-        steps = (("Auto", "Auto", 86), ("F2L", "First layers", 150), ("LL", "Last layer", 140)) if big else \
-            (("Auto", "Auto", 64), ("F2L", "First layers", 120), ("LL", "Last layer", 110))
-        d.rounded_rectangle([sx, yr, sx + sum(w for *_, w in steps), yr + sh], sh / 2, fill=CARD)
-        for name, label, sw in steps:
-            box = (sx, yr, sx + sw, yr + sh)
-            sx += sw
-            if name == pinned:
-                d.rounded_rectangle([box[0] + 3, yr + 3, box[2] - 3, yr + sh - 3], sh / 2 - 3, fill=ACCENT)
-            d.text(((box[0] + box[2]) / 2, yr + sh / 2), label, font=font(fs, "bold"),
-                   fill=WHITE if name == pinned else TEXT, anchor="mm")
-            self.buttons[("step", name)] = box
-        bx = CAM_BOX[2]
-        items = ((("reset", "Start over"), ("calib", "Stop" if coach.calibrating else "Calibrate"),
-                  ("sheet", "Algorithms")) if big else
-                 (("debug", "Report bad scan  D"), ("reset", "Start over  R"), ("full", "Full screen  F11"),
-                  ("calib", "Stop calibrating" if coach.calibrating else "Calibrate  C"), ("sheet", "Algorithms  L")))
-        for key_, label in items:
-            w = d.textlength(label, font=font(fs - 1, "semi")) + (34 if big else 28)
-            box = (bx - w, yr, bx, yr + sh)
-            d.rounded_rectangle(box, sh / 2, fill=CARD, outline=LINE, width=1)
-            d.text(((box[0] + box[2]) / 2, yr + sh / 2), label, font=font(fs - 1, "semi"), fill=TEXT, anchor="mm")
-            self.buttons[key_] = box
-            bx -= w + 10
-        # top band: what to do next, and which sides have been seen
+        pill(d, x, y, f"STEP  {coach.step()}", 14, ACCENT, WHITE, "black")
+        self.buttons = dict(self._static_buttons)
         fresh = coach.fresh()
-        answered = bool(coach.live and coach.live["answer"])
-        msg = coach.guide()
-        if answered and coach.result and coach.result.get("case"):
-            msg = f"{coach.result['case']['id']}: the algorithm is " + ("below" if PORTRAIT else "on the right")
-        f = font(26 if PORTRAIT else 20, "bold")
-        while d.textlength(msg, font=f) > (840 if PORTRAIT else 590) and f.size > 14:
-            f = font(f.size - 1, "bold")
-        d.text((CAM_BOX[0] + 4, 52), msg, font=f, fill=GOOD if answered else TEXT, anchor="lm")
         dy = 50 if PORTRAIT else 0  # upright, the side dots get their own line under the message
-        if PORTRAIT:  # the tab bar sits at the bottom, as on the other tabs (drawn once per size, then reused)
-            if getattr(self, "_tb", (None,))[0] != (k, im.mode):
-                tb = Pen((BAR[2] - BAR[0] + 60, BAR[3] - BAR[1] + 40), BG, k)
-                tbb = {n_: (v[0] + BAR[0] - 30, v[1] + BAR[1] - 10, v[2] + BAR[0] - 30, v[3] + BAR[1] - 10) for n_, v in
-                       draw_tabbar(tb, "Coach", (30, 10, BAR[2] - BAR[0] + 30, BAR[3] - BAR[1] + 10), 18).items()}
-                self._tb = ((k, im.mode), tb.done().convert(im.mode), tbb)
-            im.paste(self._tb[1], (round((BAR[0] - 30) * k), round((BAR[1] - 10) * k)))
-            self.buttons.update(self._tb[2])
-        tx0, tx1, ty0, ty1 = (630, 1030, 22, 78) if coach.practice.phone else (640, 1020, 30, 72)
-        tw = (tx1 - tx0) / len(APP_TABS)
-        if not PORTRAIT:
-            d.rounded_rectangle([tx0, ty0, tx1, ty1], 21, fill=CARD, outline=LINE, width=1)
-        for i, name in ([] if PORTRAIT else enumerate(APP_TABS)):
-            bx = tx0 + tw * i
-            if name == "Coach":
-                d.rounded_rectangle([bx + 4, ty0 + 4, bx + tw - 4, ty1 - 4], 17, fill=ACCENT)
-            d.text((bx + tw / 2, (ty0 + ty1) / 2), name, font=font(16 if coach.practice.phone else 14, "bold"),
-                   fill=WHITE if name == "Coach" else MUTED,
-                   anchor="mm")
-            self.buttons[("apptab", name)] = (bx, ty0, bx + tw, ty1)
         if coach.mode == "full":
             text = f"{len(fresh)}/6 sides"
         elif coach.settings.get("step") == "PLL":

@@ -23,6 +23,7 @@ class _Now:  # the full-cube read runs in a thread on the PC; the browser has no
 
 
 app.threading = types.SimpleNamespace(Thread=_Now)
+app.SUPER = 1  # draw at the final size: the phone's screen is dense enough, and shrinking big pictures is slow here
 
 # count every write to the saved files, so the page copies them to the phone's storage only when they change
 _rev = [0]
@@ -49,7 +50,8 @@ app.use_portrait(_shape.get("h", 1740), _shape.get("bottom", 0))  # the phone is
 coach, screen, steady = app.Coach(), app.Screen(), vision.Steady()
 practice = coach.practice
 practice.phone = True
-state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0, "shown": None}
+state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0, "shown": None,
+         "live": False, "coach_key": None, "tab": None}
 FILES = ("settings.json", "vault.json", "times.json")
 
 
@@ -71,21 +73,39 @@ def take_effects():
     return json.dumps(out)
 
 
+def _picture(im, k, band=None):
+    """What the page gets: nothing if the picture is the one it already shows, else its bytes, or only a band of
+    rows (y0, y1 in layout units) when nothing outside that band can have changed. Moving fewer bytes is most of
+    what keeps the phone smooth."""
+    if im is state["shown"]:
+        return {"img": None, "w": 0, "h": 0, "x": 0, "y": 0, "part": False}
+    state["shown"] = im
+    y = 0
+    if band is not None:
+        y = max(0, round(band[0] * k))
+        im = im.crop((0, y, im.width, min(im.height, round(band[1] * k))))
+    if im.mode != "RGBA":
+        im = im.convert("RGBA")
+    return {"img": im.tobytes(), "w": im.width, "h": im.height, "x": 0, "y": y, "part": band is not None}
+
+
 def step(rgba, w, h, k, t=None):
     """One go round the PC app's loop. rgba: the camera picture (or None), k: screen pixels per layout unit,
     t: performance.now(), the clock the finger presses use. Returns the picture to show (RGBA bytes, or None
     when it hasn't changed), where a clip should play, and what the page should do."""
     now = time.time()
     t = time.perf_counter() * 1000 if t is None else t
+    new_tab = practice.tab != state["tab"]
+    state["tab"] = practice.tab
     if practice.tab != "Coach":
+        live = practice.live(t)
         im = screen.compose(coach, None, None, now, k, web=True, t=t)
-        same = im is state["shown"]
-        state["shown"] = im
-        img = None if same else im.convert("RGBA")
-        return {"img": None if same else img.tobytes(), "w": img.width if img else 0, "h": img.height if img else 0,
-                "clip": None, "camera": False, "camera_on": False, "live": practice.live(t), "saved": _rev[0],
-                "effects": take_effects()}
-    state["shown"] = None
+        # while the timer runs only the number changes: send just its band after the first frame
+        band = (app.LIVE_Y - 160, app.LIVE_Y + 240) if live and state["live"] and not new_tab else None
+        state["live"] = live
+        return dict(_picture(im, k, band), clip=None, camera=False, camera_on=False, live=live, saved=_rev[0],
+                    effects=take_effects())
+    state["live"] = False
     frame = None
     if rgba is not None:
         rgba = rgba.to_py() if hasattr(rgba, "to_py") else rgba
@@ -106,13 +126,19 @@ def step(rgba, w, h, k, t=None):
         coach.see(det, now)
     coach.tick(now)
     screen.dim = state["dark"] and now - state["last_found"] > 3
-    im = screen.compose(coach, frame, det, now, k, web=True).convert("RGBA")
+    im = screen.compose(coach, frame, det, now, k, web=True)
     clip = None
     if coach.sheet["open"] and coach.sheet.get("clip") is not None and not coach.sheet.get("puzzles"):
         clip = dict(app.SHEET[coach.sheet["clip"]]["video"], box=list(coach.sheet["video_box"]))
-    return {"img": im.tobytes(), "w": im.width, "h": im.height, "clip": clip,
-            "camera": not coach.sheet["open"], "camera_on": True, "live": False, "saved": _rev[0],
-            "effects": take_effects()}
+    band = None
+    if not coach.sheet["open"]:  # the panel and tab bar only change when the screen's base does: send the top part
+        if not new_tab and screen.key == state["coach_key"] and screen.pressed is None:
+            band = (0, app.CAM_BOX[3] + 84)
+        state["coach_key"] = screen.key
+    else:
+        state["coach_key"] = None
+    return dict(_picture(im, k, band), clip=clip, camera=not coach.sheet["open"], camera_on=True, live=False,
+                saved=_rev[0], effects=take_effects())
 
 
 def camera_failed(reason):
