@@ -63,7 +63,7 @@ panel and the Algorithms sheet are drawn 1.4x bigger so they stay readable.
 
 ## Colors
 
-- **Background (#0F172A):** the ground of every screen.
+- **Background (#F2F2F7):** the ground of every screen.
 - **Card (#FFFFFF):** every panel: white glass with a hairline **line (#E0E0E6)** edge and one soft shadow
   (offset 8, blur 16), worked out at quarter size so it stays cheap on the phone.
 - **Card raised (#E9E9EF):** controls sitting on a card.
@@ -78,7 +78,7 @@ wiggles. Weight and size make hierarchy; no gradient text, no all-caps eyebrows 
 
 ## Layout
 
-- 40 units from every edge. Tab bar centred at the bottom (taller on the phone: 84 units).
+- 40 units from every edge. Tab bar centred at the bottom (taller on the upright phone: 94 units).
 - Cards: radius 22. Controls: full pills.
 - While the timer is holding or running, only the number shows.
 
