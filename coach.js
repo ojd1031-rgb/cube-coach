@@ -134,7 +134,7 @@
       const clip = r.get("clip");
       showClip(active ? clip : null);
       if (clip) clip.destroy();
-      cam.style.visibility = r.get("camera") ? "visible" : "hidden";
+      cam.style.visibility = active && r.get("camera") ? "visible" : "hidden";
       const camOn = r.get("camera_on") && active, rev = r.get("saved");
       r.destroy();
       setCamera(camOn);
@@ -195,6 +195,7 @@
   };
   window.coachHide = () => {
     active = false;
+    cam.style.visibility = "hidden";
     if (wake) wake();
     setCamera(false);
     showClip(null);

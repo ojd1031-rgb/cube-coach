@@ -18,13 +18,14 @@ W, H = 1800, 906
 CAM_BOX = (24, 80, 1376, 840)      # camera card, 1352 x 760: the same shape as the webcam, so nothing is cut off
 PX, PY, PW, PH = 1396, 24, 380, 858  # right panel: 24 px from the right edge, like the left
 
-# Style (DESIGN.md): light iOS grey ground, white glass cards that float on soft shadows, one indigo accent that is
-# no cube colour, green only for "done" or "ready". Text colours clear WCAG 4.5:1 on BG, CARD and CARD2.
-BG, CARD, CARD2 = (242, 242, 247), (255, 255, 255), (233, 233, 239)
-LINE = (224, 224, 230)  # the hairline edge round each glass card
-TEXT, MUTED, FAINT = (28, 28, 30), (85, 85, 92), (108, 108, 116)
-GOOD, WARN, ACCENT = (21, 128, 61), (180, 100, 0), (79, 70, 229)
-WHITE, SHADOW = (255, 255, 255), (40, 44, 80)
+# Style (DESIGN.md, "Ink"): a warm off-white ground, flat white cards with a hairline edge, ink (near-black) for
+# what's chosen or pressed, green only for "done" or "ready". Text colours clear WCAG 4.5:1 on BG, CARD and CARD2.
+BG, CARD, CARD2 = (244, 244, 241), (255, 255, 255), (238, 237, 233)
+LINE = (228, 227, 222)  # the hairline edge round each card
+TEXT, MUTED, FAINT = (24, 24, 27), (92, 92, 99), (108, 108, 115)
+GOOD, WARN, ACCENT = (21, 128, 61), (194, 65, 12), (24, 24, 27)
+CAM_ACCENT = (129, 140, 248)  # marks drawn over the camera picture: ink wouldn't show on a dark room
+WHITE, SHADOW = (255, 255, 255), (20, 20, 24)
 ON_CAM, ON_CAM_MUTED, CAM_GOOD = (248, 250, 252), (196, 204, 218), (34, 197, 94)  # over the camera: always light
 PORTRAIT = False  # the phone held upright: a tall canvas (see use_portrait)
 LIVE_Y = 410  # where the big number sits (lower and bigger room upright, see use_portrait)
@@ -599,7 +600,7 @@ class Pen:
         S = self.S
         aa_round(self.im, b[0] * S, b[1] * S, b[2] * S, b[3] * S, r * S, fill, outline, self._w(width))
 
-    def shadow(self, b, r, lift=8, blur=16, strength=38):
+    def shadow(self, b, r, lift=3, blur=10, strength=14):
         """A soft drop shadow under a card, worked out at a quarter size so it stays cheap on the phone."""
         S = self.S
         x0, y0 = round(b[0] * S), round(b[1] * S)
@@ -1388,7 +1389,7 @@ def draw_puzzles(im, key, k):
 # ---------------- the timer, times, stats and sessions tabs ----------------
 
 APP_TABS = ("Timer", "Times", "Stats", "Sessions", "Coach")
-RED = (234, 48, 58)
+RED = (220, 38, 38)
 BAR = (550, 814, 1250, 898)  # the tab bar at the bottom of every tab but the coach
 NET_COL = {"U": SWATCH["white"], "R": SWATCH["red"], "F": SWATCH["green"], "D": SWATCH["yellow"],
            "L": SWATCH["orange"], "B": SWATCH["blue"]}
@@ -1459,7 +1460,8 @@ def steady_text(width, put, cx, s):
         x += w
 
 
-TAB_TINT = (232, 231, 252)  # the lit tab: a faint wash of the accent
+TAB_TINT = (255, 255, 255)  # the lit tab: a white pill on the ink bar
+TAB_OFF = (161, 161, 170)  # the other tabs' icons and names
 
 
 def use_portrait(h=1740, bottom=0):
@@ -1518,11 +1520,12 @@ def draw_tabbar(p, active, box, size=13):
     """A floating glass capsule: icon over label for each tab, the current one tinted."""
     x0, y0, x1, y1 = box
     hh = y1 - y0
-    p.box(box, hh / 2, CARD)
+    p.shadow(box, hh / 2, lift=6, blur=14, strength=40)
+    p.box(box, hh / 2, TEXT)  # an ink capsule
     tw, out = (x1 - x0 - 12) / len(APP_TABS), {}
     for i, t in enumerate(APP_TABS):
         bx, on = x0 + 6 + tw * i, t == active
-        col = ACCENT if on else MUTED
+        col = TEXT if on else TAB_OFF
         if on:
             p.box((bx + 3, y0 + 6, bx + tw - 3, y1 - 6), (hh - 12) / 2, TAB_TINT)
         sz = hh * .3
@@ -3002,7 +3005,7 @@ class Screen:
             sv = -1.55 + 3.1 * ph
             a, b = tuple(c + sv * v - 1.55 * u), tuple(c + sv * v + 1.55 * u)
             for wdt, al in ((14, 0.08), (7, 0.18), (2, 0.9)):
-                d.line([a, b], fill=rgba(ACCENT, al * alpha), width=wdt)
+                d.line([a, b], fill=rgba(CAM_ACCENT, al * alpha), width=wdt)
         # each sticker, marked with a tilted square in its own colour
         names = info["names"] if info else None
         top = coach.settings["top"]
@@ -3038,9 +3041,9 @@ class Screen:
             w = (P[info["row"][2]] - P[info["row"][0]]) / 2
             n = rc - c
             box = [tuple(rc + sa * 1.6 * w + sb * 0.55 * n) for sa, sb in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            d.polygon(box, outline=rgba(ACCENT, alpha), width=3)
+            d.polygon(box, outline=rgba(CAM_ACCENT, alpha), width=3)
             tip = rc + 0.6 * n
-            self._callout(d, tuple(tip), tuple(tip + n / np.linalg.norm(n) * 70), "LAST-LAYER ROW", ACCENT, alpha)
+            self._callout(d, tuple(tip), tuple(tip + n / np.linalg.norm(n) * 70), "LAST-LAYER ROW", CAM_ACCENT, alpha)
         self._case_cards(coach, d, now, P, c, pitch, alpha, answered, right)
 
     def _callout(self, d, anchor, elbow, text, color, alpha, align="left"):

@@ -1,97 +1,74 @@
 ---
 name: Cube Coach
+look: Ink
 colors:
-  background: "#F2F2F7"
+  background: "#F4F4F1"
   card: "#FFFFFF"
-  card-raised: "#E9E9EF"
-  line: "#E0E0E6"
-  text: "#1C1C1E"
-  text-muted: "#55555C"
-  text-faint: "#6C6C74"
-  accent: "#4F46E5"
+  card-raised: "#EEEDE9"
+  line: "#E4E3DE"
+  ink: "#18181B"
+  text-muted: "#5C5C63"
+  text-faint: "#6C6C73"
+  holding: "#85858C"
   good: "#15803D"
-  warn: "#B46400"
-  danger: "#EA303A"
-  shadow: "#282C50"
+  warn: "#C2410C"
+  danger: "#DC2626"
+  tab-off: "#A1A1AA"
+  on-camera-accent: "#818CF8"
 typography:
   timer:
     fontFamily: Plus Jakarta Sans
     fontWeight: 800
-    fontSize: 230
+    fontSize: 96pt (phone)
   title:
     fontFamily: Plus Jakarta Sans
     fontWeight: 800
-    fontSize: 34
+    fontSize: 30pt
   scramble:
     fontFamily: Plus Jakarta Sans
     fontWeight: 600
-    fontSize: 34
-  stat-value:
-    fontFamily: Plus Jakarta Sans
-    fontWeight: 800
-    fontSize: 34
-  label:
-    fontFamily: Plus Jakarta Sans
-    fontWeight: 700
-    fontSize: 17
+    fontSize: 19pt
   body:
     fontFamily: Plus Jakarta Sans
     fontWeight: 600
-    fontSize: 15
+    fontSize: 14-16pt
 rounded:
-  card: 22
+  card: 20
   control: 999
   sticker: 3
-spacing:
-  edge: 40
-  gap: 16
-  section: 18
-  card-inset: 28
 ---
 
 ## Overview
 
 A practice tool used in the hand: one big number, one scramble, and the averages a cuber checks between solves.
-Light, like CubeTime on the iPhone: an iOS-grey ground with white glass cards that float on soft shadows (Liquid
-Glass used only as a material for panels and the tab bar; content sits on it, never behind it). Quiet chrome, so the
-time and the scramble carry the screen. One indigo accent, chosen because it is no cube colour; green means "done" or
-"ready", red means "holding" or "delete", amber means a +2. Text over the live camera stays light on dark bubbles.
+"Ink" look: a warm off-white ground, flat white cards with a hairline edge (no floating shadows), and ink
+(near-black) for whatever is chosen or pressed. Only things that float (the tab bar, pop-ups, the toast, swipe labels)
+get a soft shadow. Green means "ready" or "best"; amber means a +2; red means DNF or delete. Marks drawn over the live
+camera use a light indigo, since ink would vanish on a dark room.
 
-Units are layout units. The PC uses a 1800 x 906 canvas; the phone is held upright and uses a 900 x 1740 canvas
-(`use_portrait`), fitted inside the safe area (clear of the Dynamic Island and the home bar). Upright, the coach's
-panel and the Algorithms sheet are drawn 1.4x bigger so they stay readable.
+The phone's timer tabs are a normal web page (web/app.js, app.css); the Coach tab and the PC app are drawn by the PC
+app's Python with the same colours (cube_coach.pyw).
 
-## Colors
+## Indicators
 
-- **Background (#F2F2F7):** the ground of every screen.
-- **Card (#FFFFFF):** every panel: white glass with a hairline **line (#E0E0E6)** edge and one soft shadow
-  (offset 8, blur 16), worked out at quarter size so it stays cheap on the phone.
-- **Card raised (#E9E9EF):** controls sitting on a card.
-- **Text / muted / faint:** all clear 4.5:1 on background, card and card raised.
-- **Accent (#4F46E5):** the selected choice and the one main action on a screen. Text on it is white.
-- **Cube colours** only ever appear as stickers (scramble pictures, the coach), never as interface colour.
-
-## Typography
-
-Plus Jakarta Sans (OFL, shipped in `fonts/`). The timer digits sit in equal-width cells so a running time never
-wiggles. Weight and size make hierarchy; no gradient text, no all-caps eyebrows above headings.
+Every action shows that it happened:
+- **Finger down (or space):** the time turns a lighter grey at once, a thin bar under it fills over the hold time,
+  and "Keep holding" shows. Moving the finger cancels it straight back to normal.
+- **Ready:** the time reads 0.00 in green, the bar is full green, "Let go to start".
+- **Solving:** everything but the number hides; "Tap anywhere to stop" stays faint under it.
+- **Stopped:** the time gives a small bump. A +2 or DNF is written under the time ("+2 penalty · was 12.34").
+- **Swipes:** the time follows the finger; a label shows what letting go will do and fills with colour once the
+  slide is far enough.
+- **Sync:** a small pill top right on the Timer: Syncing (blinking), Synced (green), Offline / Sync problem (amber).
+- **Deletes:** a dark toast with Undo for a few seconds. Session changes and copies get a toast too.
+- **Presses:** buttons dim while held, cards darken a shade; the lit tab moves at once.
 
 ## Layout
 
-- 40 units from every edge. Tab bar centred at the bottom (taller on the upright phone: 94 units).
-- Cards: radius 22. Controls: full pills.
-- While the timer is holding or running, only the number shows.
-
-## Components
-
-- **Tab bar:** a floating glass capsule; each tab is a drawn line icon over its label, the current one tinted
-  with the accent. On the PC's coach screen a compact copy sits at the top.
-- **Segmented control:** a card-coloured pill with the current choice lit in accent.
-- **Buttons:** card-raised pills; danger red for delete; accent for the one main action.
-- **Solve card (Times):** time in the middle (amber for +2, red for DNF), date under it, accent dot for a note.
-- **Pop-ups:** used only for one solve's details, an average's solves, moving solves and making a session.
+- Phone: 18 pt side margins; the tab bar is a floating ink capsule just above the home bar, the lit tab a white pill.
+- Cards: radius 20. Controls: full pills. Segmented controls: a light track with the choice as a white pill.
+- While the timer is solving or inspecting, only the number (and its note) shows.
 
 ## Touch
 
-On the phone every control is at least 46 layout units tall, and a tap within 28 units of a control still hits it,
-so targets come to roughly 44 points. The control under the finger lights for a moment.
+Controls are at least 38 pt tall. Taps on the timer never start it: only a hold until green does.

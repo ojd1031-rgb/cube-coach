@@ -313,12 +313,29 @@ function lastSolve() {  // the solve just done, if it's still there and in this 
   return s && s.session === store.data.current ? s : null;
 }
 let toastTimer = 0;
-function toast(text) {
+function toast(text, undo) {  // a short note of what just happened; after a delete it offers Undo for a few seconds
   const el = $("toast");
   el.textContent = text;
+  el.classList.toggle("undo", !!undo);
+  if (undo) {
+    const b = document.createElement("button");
+    b.textContent = "Undo";
+    b.onclick = e => { e.stopPropagation(); el.classList.remove("on"); undo(); };
+    el.append(b);
+  }
+  // on the Timer it sits just over the hint line, clear of the numbers; elsewhere just over the tab bar
+  el.style.bottom = ui.tab === "Timer" ? innerHeight - $("hint").getBoundingClientRect().top + 6 + "px" : "";
   el.classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("on"), 2200);
+  toastTimer = setTimeout(() => el.classList.remove("on"), undo ? 4500 : 2200);
+}
+function restore(ids, wasLast) {  // Undo: the deleted solves come back
+  const now = clock();
+  for (const id of ids) if (store.data.solves[id]) Object.assign(store.data.solves[id], { deleted: false, updated: now });
+  store.save();
+  if (wasLast && !lastId) lastId = wasLast;
+  syncSoon(); changed();
+  toast(ids.length === 1 ? "Restored" : `Restored ${ids.length} solves`);
 }
 const ask = (title, value = "") => window.prompt(title, value);  // null when cancelled
 const seg = (act, items, cur, label = x => x, val = x => x) =>
@@ -374,7 +391,13 @@ function timerRows() {  // the few numbers under the timer: averages, or the rou
 function renderTimer() {
   const sess = store.session();
   $("sess").textContent = sess.name + (sess.kind === "compsim" ? " · Comp Sim" : "");
-  if ($("scr").textContent !== scr) { $("scr").textContent = scr; $("net").innerHTML = netSvg(scr); }
+  const se = $("scr");
+  if (se.textContent !== scr) {  // a new scramble: it fades in, so you see it changed
+    const first = !se.textContent;
+    se.textContent = scr; $("net").innerHTML = netSvg(scr);
+    if (!first) { se.classList.remove("new"); void se.offsetWidth; se.classList.add("new"); }
+  }
+  renderSync();
   const rows = timerRows(), order = [0, 3, 1, 4, 2, 5];  // two columns, read down
   $("rows").innerHTML = order.filter(i => rows[i]).map(i => `<div><span>${rows[i][0]}</span><b>${rows[i][1]}</b></div>`).join("");
   $("hint").textContent = lastSolve()
@@ -392,32 +415,58 @@ function renderBar() {
     : `<b>${fmtSolve(last)}</b>` + seg("bar", ["OK", "+2", DNF], { "": "OK", "+2": "+2", DNF }[last.penalty || ""]);
   el.classList.add("on");
 }
-function paint(t = performance.now()) {  // the big number, as it should look right now
+const hb = $("hb"), hbFill = hb.firstChild;
+function holdBar(on, ready) {  // the little bar that fills while a finger (or space) holds, green once it's ready
+  if (!on) {
+    if (hb.classList.contains("on")) { hb.classList.remove("on", "ready"); hbFill.style.transition = "none"; hbFill.style.width = "0"; }
+    return;
+  }
+  if (!hb.classList.contains("on")) {
+    hb.classList.add("on");
+    hbFill.style.transition = "none"; hbFill.style.width = "0";
+    void hbFill.offsetWidth;  // start from empty, then fill over the hold time
+    hbFill.style.transition = `width ${tm.hold}ms linear`; hbFill.style.width = "100%";
+  }
+  if (ready && !hb.classList.contains("ready")) { hb.classList.add("ready"); hbFill.style.transition = "none"; hbFill.style.width = "100%"; }
+}
+function paint(t = performance.now()) {  // the big number and what it's telling you, as it should look right now
   const st = tm.state, ph = tm.phase(t), insp = st === "inspect" || st === "inspect_hold";
+  const holding = st === "holding" || st === "inspect_hold";
   document.body.classList.toggle("live", ph === "running" || insp);  // solving: only the number shows
-  let text, cls = "", note = "";
+  let text, cls = "", note = "", ncls = "";
   if (insp) {
     const left = tm.inspectLeft(t);
     text = left > 0 ? String(left) : left > -2 ? "+2" : DNF;
-    cls = ph === "ready" ? "ready" : "insp";
-    note = ph === "ready" ? "" : touchy ? "Inspection: hold to get ready" : "Inspection: hold space to get ready";
+    cls = ph === "ready" ? "ready" : holding ? "hold" : "insp";
+    note = ph === "ready" ? "Let go to start" : holding ? "Keep holding" : touchy ? "Inspection · hold to start" : "Inspection · hold space to start";
+    ncls = ph === "ready" ? "good" : holding ? "" : "warn";
   } else if (ph === "running") {
     const ms = tm.shown(t), show = settings.show || "0.01";
     text = show === "Seconds" ? String(Math.floor(ms / 1000)) : show === "Hidden" ? "Solving" : fmt(ms);
+    note = touchy ? "Tap anywhere to stop" : "Any key stops"; ncls = "faint";
   } else if (ph === "ready") {
-    text = "0.00"; cls = "ready";  // green: let go to start
+    text = "0.00"; cls = "ready"; note = "Let go to start"; ncls = "good";  // green: let go and the clock starts
   } else {
     const last = lastSolve();
-    text = last ? fmtSolve(last) : st === "stopped" && tm.last != null ? fmt(tm.last) : "0.00";
+    text = last ? (last.penalty === DNF ? DNF : fmt(value(last))) : st === "stopped" && tm.last != null ? fmt(tm.last) : "0.00";
+    if (holding) { cls = "hold"; note = "Keep holding"; }  // finger down: a lighter shade, and the bar fills
+    else if (last && last.penalty === "+2") { note = `+2 penalty · was ${fmt(last.ms)}`; ncls = "warn"; }
+    else if (last && last.penalty === DNF) { note = `DNF · was ${fmt(last.ms)}`; ncls = "red"; cls = "dnf"; }
   }
   if (timeEl.textContent !== text) {
     timeEl.textContent = text;
-    timeEl.style.fontSize = text.length > 6 ? "min(76px, 19vw)" : /\d/.test(text) || text === DNF || text === "+2" ? "" : "min(60px, 15vw)";
+    timeEl.style.fontSize = text.length > 6 ? "min(76px, 19vw)" : "";
   }
-  timeEl.classList.toggle("ready", cls === "ready");
-  timeEl.classList.toggle("insp", cls === "insp");
+  for (const c of ["hold", "ready", "insp", "dnf"]) timeEl.classList.toggle(c, cls === c);
+  holdBar(holding, ph === "ready");
   const ln = $("live-note");
   if (ln.textContent !== note) ln.textContent = note;
+  if (ln.className !== ncls) ln.className = ncls;
+}
+function popTime() {  // the clock just stopped: the time gives a little bump, so you see it took
+  timeEl.classList.remove("pop");
+  void timeEl.offsetWidth;
+  timeEl.classList.add("pop");
 }
 let looping = false;
 function startLoop() {  // keeps the number moving while solving or inspecting
@@ -442,7 +491,7 @@ const when_ = e => (e && e.timeStamp > 0 && e.timeStamp < 1e11 ? e.timeStamp : p
 let stoppedAt = -1e9;  // when a touch stopped the clock: that touch must not also press what shows up under it
 function stopAt(t) {
   const res = tm.press(t);
-  if (res) finish(res);
+  if (res) { finish(res); popTime(); }
   paint();
 }
 
@@ -821,7 +870,10 @@ function doAct(name, v) {
     case "showlast": if (last) openLayer({ k: "detail", id: last.id }); return;
     case "bar": {
       ui.bar = null;
-      if (last && v === "delete") { store.remove(last.id); lastId = null; tm.last = null; toast(`Deleted ${fmtSolve(last)}`); syncSoon(); }
+      if (last && v === "delete") {
+        store.remove(last.id); lastId = null; tm.last = null;
+        toast(`Deleted ${fmtSolve(last)}`, () => restore([last.id], last.id)); syncSoon();
+      }
       else if (last && v !== "cancel") { store.set(last.id, { penalty: v === "OK" ? "" : v }); syncSoon(); }
       changed();
       return;
@@ -853,7 +905,7 @@ function doAct(name, v) {
       const now = clock();
       for (const id of ids) Object.assign(store.data.solves[id], v === "delete" ? { deleted: true } : { penalty: { ok: "", "+2": "+2", dnf: DNF }[v] }, { updated: now });
       store.save();
-      if (v === "delete") toast(`Deleted ${ids.length} solve${ids.length === 1 ? "" : "s"}`);
+      if (v === "delete") toast(`Deleted ${ids.length} solve${ids.length === 1 ? "" : "s"}`, () => restore(ids, null));
       ui.select = null; syncSoon(); changed();
       return;
     }
@@ -881,7 +933,12 @@ function doAct(name, v) {
       return;
     }
     case "delete1":
-      if (detail) { store.remove(detail.id); toast(`Deleted ${fmtSolve(detail)}`); if (detail.id === lastId) { lastId = null; tm.last = null; } syncSoon(); }
+      if (detail) {
+        const wasLast = detail.id === lastId ? lastId : null;
+        store.remove(detail.id);
+        if (wasLast) { lastId = null; tm.last = null; }
+        toast(`Deleted ${fmtSolve(detail)}`, () => restore([detail.id], wasLast)); syncSoon();
+      }
       ui.layers.pop(); changed(); renderPop();
       return;
     case "close": case "cancel": ui.layers.pop(); renderPop(); return;
@@ -897,7 +954,12 @@ function doAct(name, v) {
       return;
     }
     // Sessions
-    case "use": store.use(v); lastId = null; tm.last = null; ui.confirm = null; changed(); showTab("Timer"); return;
+    case "use": {
+      const moved = v !== store.data.current;
+      store.use(v); lastId = null; tm.last = null; ui.confirm = null; changed(); showTab("Timer");
+      if (moved) toast(`Now timing in ${store.session(v).name}`);
+      return;
+    }
     case "pin": store.editSession(v, { pinned: !store.session(v).pinned }); syncSoon(); changed(); return;
     case "rename": {
       const t = ask("New name for this session", store.session(v).name);
@@ -906,8 +968,9 @@ function doAct(name, v) {
     }
     case "sdel":
       if (ui.confirm === v) {
-        const gone = store.session(v).name;
-        store.deleteSession(v); ui.confirm = null; toast(`Deleted ${gone}`); syncSoon();
+        const gone = store.session(v).name, ids = store.solves(v).map(x => x.id);
+        store.deleteSession(v); ui.confirm = null; syncSoon();
+        toast(`Deleted ${gone}`, () => { store.data.sessions[v].deleted = false; store.data.sessions[v].updated = clock(); restore(ids, null); });
       } else ui.confirm = v;
       changed();
       return;
@@ -930,7 +993,7 @@ function doAct(name, v) {
       const t = ask("Paste your GitHub sync key (it starts with github_pat_)", "");
       if (t && t.trim()) {
         settings.sync_key = t.trim(); delete settings.gist_id; saveSettings();
-        syncMsg = "Syncing..."; renderSessions(); syncDue = Date.now();
+        syncMsg = "Syncing..."; syncState = ""; syncWord = "Sync"; renderSessions(); renderSync(); syncDue = Date.now();
       }
       return;
     }
@@ -939,7 +1002,12 @@ function doAct(name, v) {
 
 // ============================== sync through a private GitHub gist (the PC does the same) ==============================
 const GIST_DESC = "Cube Coach times", GIST_FILE = "times.json";
-let syncDue = Date.now() + 1500, syncing = false, lastSync = 0;
+let syncDue = Date.now() + 1500, syncing = false, lastSync = 0, syncState = "", syncWord = "Sync";
+function renderSync() {  // the little pill top right on the Timer: syncing, synced, or offline
+  const el = $("sync"), has = !!settings.sync_key;
+  el.className = has ? "on " + syncState : "";
+  el.lastChild.textContent = syncWord;
+}
 const syncSoon = () => { syncDue = Date.now(); };
 async function gh(method, path, key, body) {
   const url = path.startsWith("http") ? path : "https://api.github.com" + path;
@@ -968,6 +1036,7 @@ async function sync() {
   const key = settings.sync_key;
   if (!key) return;
   syncing = true; lastSync = Date.now();
+  syncState = "busy"; syncWord = "Syncing"; renderSync();
   try {
     let id = settings.gist_id, remote = null;
     if (id) { try { remote = await pull(key, id); } catch (e) { if (!e.gone) throw e; id = null; } }
@@ -979,11 +1048,14 @@ async function sync() {
     else if (local !== remote) await gh("PATCH", "/gists/" + id, key, { files: { [GIST_FILE]: { content: local } } });
     if (settings.gist_id !== id) { settings.gist_id = id; saveSettings(); }
     syncMsg = "Synced at " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+    syncState = "ok"; syncWord = "Synced";
     if (took) changed();
   } catch (e) {
     syncMsg = e instanceof TypeError ? "No internet. Your times are safe here and will sync later."
       : e.gone ? "The sync key can't use gists. Give it Gists: Read and write." : e.message;
+    syncState = "bad"; syncWord = e instanceof TypeError ? "Offline" : "Sync problem";
   }
+  renderSync();
   syncing = false;
   if (ui.tab === "Sessions") renderSessions(); else dirty.add("Sessions");
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#f4f4f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -18,7 +18,8 @@
 </head>
 <body>
 <section id="timer" class="tab on">
-  <button id="sess" class="btn white chrome" data-act="sessions"></button>
+  <div id="top" class="chrome"><button id="sess" class="btn white" data-act="sessions"></button>
+    <button id="sync" data-act="sessions"><i></i><span></span></button></div>
   <div id="scr" class="card chrome"></div>
   <div id="mid">
     <div id="sl-left" class="slide">New scramble</div>
@@ -26,6 +27,7 @@
     <div id="sl-up" class="slide">+2 / DNF</div>
     <div id="sl-down" class="slide">Details</div>
     <div id="time">0.00</div>
+    <div id="hb"><i></i></div>
     <div id="live-note"></div>
     <div id="bar" class="card chrome"></div>
   </div>
