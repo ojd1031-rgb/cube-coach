@@ -263,3 +263,51 @@ body.live .chrome { opacity: 0; pointer-events: none; }
   gap: 10px; background: var(--bg); font-size: 24px; font-weight: 800; text-align: center; }
 #turn span { color: var(--muted); font-size: 16px; font-weight: 600; }
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) { #turn { display: flex; } }
+
+/* ---- flashcards (cards.js): a case's algorithm, a card per move, all on one screen; --s is the card width */
+.fc { position: fixed; inset: 0; z-index: 35; display: flex; flex-direction: column; background: var(--bg);
+  padding: var(--top) 0 max(env(safe-area-inset-bottom), 8px); }
+.fc[hidden], .fc-video[hidden] { display: none; }
+.fc-head { display: flex; align-items: center; gap: 10px; padding: 0 12px 4px; }
+.fc-x { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--card); border: 1px solid var(--line); }
+.fc-title { flex: 1; min-width: 0; }
+.fc-title b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
+.fc-title span { display: block; font-size: 12px; font-weight: 700; color: var(--faint); }
+.fc-vid { flex: none; height: 30px; padding: 0 11px; display: flex; align-items: center; gap: 6px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 800; }
+.fc-x:active, .fc-vid:active, .fc-play:active, .fc-card:active { opacity: .6; transition: none; }
+.fc-grid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 10px;
+  overflow: hidden; }
+.fc-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: calc(var(--s) * .09);
+  max-width: 100%; }
+.fc-grp { max-width: 100%; padding: calc(var(--s) * .05) calc(var(--s) * .05) 0; border-radius: calc(var(--s) * .15);
+  background: var(--card2); }
+.fc-row { display: flex; flex-wrap: wrap; gap: calc(var(--s) * .05); }
+.fc-name { height: calc(var(--s) * .19); padding: 0 3px; font-size: max(9px, calc(var(--s) * .115));
+  line-height: calc(var(--s) * .19); font-weight: 800; color: var(--muted); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; max-width: 100%; }
+.fc-card { width: var(--s); padding: calc(var(--s) * .05) calc(var(--s) * .04) calc(var(--s) * .04); border-radius: calc(var(--s) * .12);
+  background: var(--card); box-shadow: 0 0 0 1px var(--line); transition: box-shadow .15s; }
+.fc-card.on { box-shadow: 0 0 0 2.5px var(--ink); }
+.fc-card b { display: block; padding-left: 2px; font-size: calc(var(--s) * .19); font-weight: 800; line-height: 1; }
+.fc-cube svg { display: block; width: 100%; height: auto; }
+.fc-card small { display: block; text-align: center; font-size: max(9px, calc(var(--s) * .115)); font-weight: 700;
+  color: var(--faint); white-space: nowrap; overflow: hidden; }
+.fc-foot { padding: 4px 12px 0; }
+.fc-how { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 12px 6px 6px; border-radius: 16px;
+  background: var(--card); border: 1px solid var(--line); }
+.fc-hand { flex: none; width: 46px; height: 46px; }
+.fc-hand svg { width: 100%; height: 100%; }
+.fc-how p { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.fc-how p b { color: var(--ink); font-weight: 800; }
+.fc-ctl { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--faint); }
+.fc-play { flex: none; min-width: 92px; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 15px; font-weight: 800; text-align: center; }
+.fc-ctl label { flex: 1; display: flex; align-items: center; gap: 8px; }
+.fc-ctl input { flex: 1; min-width: 0; accent-color: var(--ink); }
+.fc-video { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 16px; background: rgba(12, 12, 14, .88); }
+.fc-video iframe { width: min(100%, 900px); aspect-ratio: 16 / 9; border: 0; border-radius: 14px; background: #000; }
+.fc-video button { height: 40px; padding: 0 18px; border-radius: 999px; background: #fff; font-size: 15px; font-weight: 800; }

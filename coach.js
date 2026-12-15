@@ -4,7 +4,7 @@
 (() => {
   let W = 900, H = 1740, CAM = [20, 132, 880, 792];  // the layout's size and camera box (read from Python at start)
   const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-  const FILES = ["cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
+  const FILES = ["cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "chunks.py", "algs.json", "sheet.json", "puzzles.json",
                  "zbll.json", "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf",
                  "fonts/PlusJakartaSans-Bold.ttf", "fonts/PlusJakartaSans-ExtraBold.ttf"];
   const SAVED = ["settings.json", "vault.json"];  // the coach's own files, kept on the phone between visits
@@ -134,6 +134,8 @@
       const clip = r.get("clip");
       showClip(active ? clip : null);
       if (clip) clip.destroy();
+      const cards = r.get("cards");
+      if (cards != null) window.openCards?.(cards);
       cam.style.visibility = active && r.get("camera") ? "visible" : "hidden";
       const camOn = r.get("camera_on") && active, rev = r.get("saved");
       r.destroy();

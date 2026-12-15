@@ -52,6 +52,7 @@ practice = coach.practice
 practice.phone = True
 practice.tab = "Coach"  # the page draws the timer tabs itself (app.js): Python only runs the coach
 app.Screen.paste_tabbar = lambda self, im, k: {}  # and the page's own tab bar sits on top
+app.CARD_TAP = "Cards"  # a tap on a case opens its flashcards (cards.js), with the video one tap further
 state = {"frame": None, "det": None, "dark": False, "last_found": time.time(), "n": 0, "shown": None,
          "live": False, "coach_key": None, "tab": None}
 FILES = ("settings.json", "vault.json", "times.json")
@@ -94,7 +95,7 @@ def _picture(im, k, band=None):
 def step(rgba, w, h, k, t=None):
     """One go round the PC app's loop. rgba: the camera picture (or None), k: screen pixels per layout unit,
     t: performance.now(), the clock the finger presses use. Returns the picture to show (RGBA bytes, or None
-    when it hasn't changed), where a clip should play, and what the page should do."""
+    when it hasn't changed), which case's flashcards to open, and what the page should do."""
     now = time.time()
     t = time.perf_counter() * 1000 if t is None else t
     new_tab = practice.tab != state["tab"]
@@ -128,10 +129,10 @@ def step(rgba, w, h, k, t=None):
         coach.see(det, now)
     coach.tick(now)
     screen.dim = state["dark"] and now - state["last_found"] > 3
-    im = screen.compose(coach, frame, det, now, k, web=True)
-    clip = None
+    cards = None
     if coach.sheet["open"] and coach.sheet.get("clip") is not None and not coach.sheet.get("puzzles"):
-        clip = dict(app.SHEET[coach.sheet["clip"]]["video"], box=list(coach.sheet["video_box"]))
+        cards, coach.sheet["clip"] = coach.sheet["clip"], None  # on the phone a case opens its flashcards (cards.js)
+    im = screen.compose(coach, frame, det, now, k, web=True)
     band = None
     if not coach.sheet["open"]:  # the panel and tab bar only change when the screen's base does: send the top part
         if not new_tab and screen.key == state["coach_key"] and screen.pressed is None:
@@ -139,7 +140,7 @@ def step(rgba, w, h, k, t=None):
         state["coach_key"] = screen.key
     else:
         state["coach_key"] = None
-    return dict(_picture(im, k, band), clip=clip, camera=not coach.sheet["open"], camera_on=not coach.sheet["open"],
+    return dict(_picture(im, k, band), clip=None, cards=cards, camera=not coach.sheet["open"], camera_on=not coach.sheet["open"],
                 live=False,
                 saved=_rev[0], effects=take_effects())
 

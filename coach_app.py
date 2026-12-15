@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageTk
 
-import cfop, timer_core as tc, vision
+import cfop, chunks as ck, timer_core as tc, vision
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(HERE, "settings.json")
@@ -1152,15 +1152,40 @@ def sheet_layout(tab, width):
     return heads, cards, y, subs
 
 
+CH_SIZE, CH_H, CH_GAP, CH_LABEL = 16, 30, 6, 15  # an algorithm's chunks: text size, pill height, gap, name under it
+CARD_TAP = "Watch"  # what a tap on a case opens (the phone opens its flashcards instead: web_main.py)
+
+
+def chunk_rows(probe, ch, maxw):
+    """An algorithm's chunks as pills in rows that fit maxw: [[(chunk, x, width)]], and the rows' height."""
+    rows, cur, x = [], [], 0
+    for c in ch:
+        cw = probe.width(" ".join(c["moves"]), CH_SIZE, "semi") + 18
+        if c["name"]:
+            cw = max(cw, probe.width(c["name"], 11, "bold") + 10)
+        if cur and x + cw > maxw:
+            rows.append(cur)
+            cur, x = [], 0
+        cur.append((c, x, cw))
+        x += cw + CH_GAP
+    if cur:
+        rows.append(cur)
+    return rows, sum(CH_H + (CH_LABEL if any(c["name"] for c, *_ in r) else 0) + 8 for r in rows)
+
+
 def _card_rows(items, tab, cols, w, gap, probe, cards, y):
     if True:
         for r0 in range(0, len(items), cols):
             row, hmax = items[r0:r0 + cols], 0
             for j, e in enumerate(row):
                 pic = 132 if tab == "F2L" else 98
-                lines = wrap(probe, e["alg"], 17, "semi", w - pic - 48) + ([f"then {e['auf']}"] if e.get("auf") else [])
-                h = max(pic + 28, 58 + 24 * len(lines))
-                cards.append([e, j * (w + gap), y, w, h, lines])
+                tw = w - pic - 48
+                rows, ch_h = chunk_rows(probe, ck.chunks(e["alg"]), tw)  # the algorithm in chunks, to remember it by
+                hk = ck.hook(e["alg"])
+                hk_lines = wrap(probe, hk, 14, "bold", tw) if hk else []
+                extra = [f"then {e['auf']}"] if e.get("auf") else []
+                h = max(pic + 28, 48 + ch_h + 22 * len(extra) + 20 * len(hk_lines) + (36 if e.get("video") else 12))
+                cards.append([e, j * (w + gap), y, w, h, (rows, hk_lines, extra)])
                 hmax = max(hmax, h)
             for c in cards[-len(row):]:
                 c[4] = hmax
@@ -1214,11 +1239,11 @@ def sheet_page(tab, k, mastered=frozenset()):
     for e, x, y, w, h, lines in cards:
         p.box((x, y, x + w, y + h), 18, CARD)
         if e.get("video"):
-            pw_ = p.width("Watch", 13, "bold") + 40
+            pw_ = p.width(CARD_TAP, 13, "bold") + 40
             bx0, cy_ = x + w - 14 - pw_, y + h - 25
             p.box((bx0, y + h - 38, x + w - 14, y + h - 12), 13, CARD2)
             p.poly([(bx0 + 12, cy_ - 5), (bx0 + 12, cy_ + 5), (bx0 + 20, cy_)], ACCENT)
-            p.text((bx0 + 26, cy_), "Watch", 13, "bold", ACCENT, "lm")
+            p.text((bx0 + 26, cy_), CARD_TAP, 13, "bold", ACCENT, "lm")
         if tab == "F2L":
             pw, _ = sheet_iso(p, e, x + 16, y + 14)
         else:
@@ -1227,8 +1252,24 @@ def sheet_page(tab, k, mastered=frozenset()):
         p.text((tx, y + 16), e["name"], 19, "black")
         if e.get("odds"):
             p.text((x + w - 26 - CHECK, y + 18), f"1 in {e['odds']}", 13, "bold", MUTED, "ra")
-        for j, line in enumerate(lines):
-            p.text((tx, y + 48 + j * 24), line, 17, "semi", MUTED if line.startswith("then ") else TEXT)
+        rows, hk_lines, extra = lines
+        yy = y + 46
+        for row in rows:  # each chunk a pill; the well-known ones outlined, with their name under them
+            for c, cx, cw in row:
+                bx = tx + cx
+                if c["name"]:
+                    p.box((bx, yy, bx + cw, yy + CH_H), 10, CARD, outline=TEXT, width=1.5)
+                    p.text((bx + cw / 2, yy + CH_H + 8), c["name"], 11, "bold", ACCENT, "mm")
+                else:
+                    p.box((bx, yy, bx + cw, yy + CH_H), 10, CARD2)
+                p.text((bx + cw / 2, yy + CH_H / 2), " ".join(c["moves"]), CH_SIZE, "semi", TEXT, "mm")
+            yy += CH_H + (CH_LABEL if any(c["name"] for c, *_ in row) else 0) + 8
+        for line in extra:
+            p.text((tx, yy), line, 15, "semi", MUTED, "la")
+            yy += 22
+        for line in hk_lines:  # the memory hook: the algorithm's shape in a few words
+            p.text((tx, yy + 2), line, 14, "bold", MUTED, "la")
+            yy += 20
     im = p.done()
     boxes = {on: check_box(on, k) for on in (False, True)}
     for e, x, y, w, h, lines in cards:

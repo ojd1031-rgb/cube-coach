@@ -1,10 +1,10 @@
 // Keeps everything on the phone, so Cube Coach opens offline: the app's own files (kept per VERSION: bump it whenever
 // they change, so phones pick up the new copy) and Python/OpenCV from the CDN (kept across versions: they never change).
-const VERSION = "cube-coach-23";
+const VERSION = "cube-coach-24";
 const CDN = "cube-coach-cdn";
-const SHELL = ["./", "index.html", "app.css", "app.js", "coach.js", "manifest.json", "icon-192.png", "icon-512.png",
+const SHELL = ["./", "index.html", "app.css", "app.js", "coach.js", "cards.js", "cards.json", "manifest.json", "icon-192.png", "icon-512.png",
   "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf", "fonts/PlusJakartaSans-Bold.ttf",
-  "fonts/PlusJakartaSans-ExtraBold.ttf", "cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py",
+  "fonts/PlusJakartaSans-ExtraBold.ttf", "cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "chunks.py",
   "algs.json", "sheet.json", "puzzles.json", "zbll.json", "start-settings.json", "start-vault.json"];
 const PY = "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
 const PY_FILES = ["pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json",

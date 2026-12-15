@@ -599,7 +599,7 @@ document.addEventListener("keydown", e => {
   const t = when_(e), key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (tm.state === "running") { e.preventDefault(); stopAt(t); return; }
   if (tm.state === "stopped") return;
-  if (key === "Escape") { back(); return; }
+  if (key === "Escape") { if (!window.cardsBack?.()) back(); return; }
   if (ui.layers.length || e.metaKey || e.altKey) return;
   if (/^[1-5]$/.test(key) && !e.ctrlKey && !(key === "2" && ui.tab === "Timer")) { showTab(TABS[+key - 1]); return; }
   if (ui.tab !== "Timer") return;
@@ -1090,7 +1090,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });  // lets i
 // the phone's back gesture closes things first, like Esc on the PC
 history.pushState(null, "", location.href);
 addEventListener("popstate", () => {
-  const closed = ui.tab === "Coach" ? window.coachBack?.() : back();
+  const closed = window.cardsBack?.() || (ui.tab === "Coach" ? window.coachBack?.() : back());
   if (closed) history.pushState(null, "", location.href); else history.back();
 });
 

@@ -69,6 +69,18 @@ Every action shows that it happened:
 - Cards: radius 20. Controls: full pills. Segmented controls: a light track with the choice as a white pill.
 - While the timer is solving or inspecting, only the number (and its note) shows.
 
+## Flashcards (phone)
+
+Tapping a case on the Coach sheet opens its flashcards (`cards.js`, data `cards.json` from `update_web.py`):
+- One card per move, all on one screen; cards shrink to fit (Na Perm, 21 moves, still fits). Rows follow the
+  algorithm's chunks, named ones labelled (Sexy move, Sune ...), then a Result card.
+- Each card shows the real cube just before its move, yellow on top and green in front, nothing faded, so each card
+  starts where the last one ended. An ink arrow runs over the layer that turns; an indigo dot marks where the finger
+  pushes.
+- Play turns the cards one after another (the active card gets an ink ring); a tap on a card plays from there; the
+  speed slider runs from 1.8 s down to 0.25 s a turn. The line above it names the finger, with that finger lit.
+- The small "▶ m:ss" pill opens the video at that time. Offline it says the video needs internet.
+
 ## Touch
 
 Controls are at least 38 pt tall. Taps on the timer never start it: only a hold until green does.
