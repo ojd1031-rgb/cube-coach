@@ -1097,7 +1097,30 @@ addEventListener("popstate", () => {
 addEventListener("pagehide", () => { if (store.pending) store.flush(); });
 renderTimer();
 if ("serviceWorker" in navigator && !new URLSearchParams(location.search).has("test")) {
-  navigator.serviceWorker.register("sw.js");
+  // look for a newer version every time the app opens or comes back, never trusting a stale copy of sw.js
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // a newer version just took over: switch to it now (once the clock is idle), instead of on the next open
+  let had = !!navigator.serviceWorker.controller, switching = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had) { had = true; return; }  // the very first install: nothing older is showing
+    if (switching) return;
+    switching = true;
+    const go = () => {
+      if (tm.state !== "idle" || touch || ui.layers.length) { setTimeout(go, 1000); return; }
+      if (store.pending) store.flush();
+      sessionStorage.setItem("cc:updated", scr);  // keep the scramble on screen across the switch
+      location.reload();
+    };
+    go();
+  });
   // a little later, have the Coach tab's Python downloaded too (if it isn't kept yet), so it also works offline
   navigator.serviceWorker.ready.then(reg => setTimeout(() => reg.active && reg.active.postMessage("warm"), 6000));
+}
+if (sessionStorage.getItem("cc:updated")) {  // just switched to a newer version
+  scr = sessionStorage.getItem("cc:updated");
+  sessionStorage.removeItem("cc:updated");
+  renderTimer();
+  setTimeout(() => toast("Updated to the newest version"), 500);
 }
