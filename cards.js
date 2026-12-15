@@ -37,40 +37,49 @@
   const view = v => rot(rot(v, [0, 1, 0], -0.6), [1, 0, 0], 0.52);
   const SC = 18.4, P = v => { const w = view(v); return (50 + w[0] * SC).toFixed(1) + "," + (50 - w[1] * SC).toFixed(1); };
   const LIGHT = (() => { const l = [-0.35, 0.75, 0.55], n = Math.hypot(...l); return l.map(v => v / n); })();
-  function shade(hex, nv) {  // faces turned away from the light a little darker, like a real cube on a table
-    const k = 0.74 + 0.26 * Math.max(0, dot(nv, LIGHT)), n = parseInt(hex.slice(1), 16);
+  function shade(hex, nv) {  // faces turned from the light a touch darker; gentle, so yellow stays yellow
+    const k = 0.86 + 0.14 * Math.max(0, dot(nv, LIGHT)), n = parseInt(hex.slice(1), 16);
     return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map(c => Math.round(c * k)).join()})`;
   }
-  const TAN = n => (n[0] ? [[0, 1, 0], [0, 0, 1]] : n[1] ? [[1, 0, 0], [0, 0, 1]] : [[1, 0, 0], [0, 1, 0]]);
-  const quad = (c, [e1, e2], h) => [add(add(c, e1, -h), e2, -h), add(add(c, e1, h), e2, -h),
-                                    add(add(c, e1, h), e2, h), add(add(c, e1, -h), e2, h)];
+  const BODY = "#1c1c1f", INSIDE = "#2c2c31";  // the plastic, and the inside you see while a layer turns
+  const others = a => [0, 1, 2].filter(i => !a[i]).map(i => { const e = [0, 0, 0]; e[i] = 1; return e; });
+  const rect = (c, e1, h1, e2, h2) => [add(add(c, e1, -h1), e2, -h2), add(add(c, e1, h1), e2, -h2),
+                                       add(add(c, e1, h1), e2, h2), add(add(c, e1, -h1), e2, h2)];
+  const ARC = [0, 1, 2, 3].map(k => k * Math.PI / 6);
+  function sticker(c, [e1, e2]) {  // a sticker: a square with rounded corners, lying on its face
+    const h = 0.43, r = 0.11, pts = [];
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => {
+      const cc = add(add(c, e1, sx * (h - r)), e2, sy * (h - r));
+      for (const a of ARC) { const g = a + q * Math.PI / 2; pts.push(add(add(cc, e1, Math.cos(g) * r), e2, Math.sin(g) * r)); }
+    });
+    return pts;
+  }
+  const poly = (pts, fill, edge = 0) => `<polygon points="${pts.map(P).join(" ")}" fill="${fill}"` +
+    (edge ? ` stroke="${fill}" stroke-width="${edge}" stroke-linejoin="round"/>` : "/>");
   function cubeSvg(state, mv, t, arrow) {
-    // the cube in blocks along the move's axis (the part that turns and the parts that don't), drawn far block first
+    // the cube as blocks along the move's axis (the part that turns, the parts that don't); each block is a solid
+    // box with its stickers on it, and the blocks are drawn far one first
     const a = mv ? mv.a : [0, 1, 0], turning = l => !!mv && t !== 0 && mv.layers.includes(l), blocks = [];
     for (const l of [-1, 0, 1]) {
       const last = blocks[blocks.length - 1];
       if (last && last.turn === turning(l)) last.ls.push(l); else blocks.push({ turn: turning(l), ls: [l] });
     }
     if (dot(view(a), [0, 0, 1]) < 0) blocks.reverse();
+    const [s1, s2] = others(a.map(Math.abs));
     let out = "";
     for (const b of blocks) {
-      const tf = v => (b.turn ? rot(v, a, t) : v), faces = [];
+      const tf = v => (b.turn ? rot(v, a, t) : v), seen = n => view(tf(n))[2] > 1e-6;
+      const lo = Math.min(...b.ls) - 0.5, hi = Math.max(...b.ls) + 0.5, mid = a.map(v => v * (lo + hi) / 2);
+      const len = (hi - lo) / 2;
+      for (const [n, c, e1, h1, e2, h2, inside] of [  // the box: both ends along the axis, then its four sides
+        [a.map(v => -v), a.map(v => v * lo), s1, 1.5, s2, 1.5, lo > -1.5], [a, a.map(v => v * hi), s1, 1.5, s2, 1.5, hi < 1.5],
+        [s1, add(mid, s1, 1.5), a, len, s2, 1.5], [s1.map(v => -v), add(mid, s1, -1.5), a, len, s2, 1.5],
+        [s2, add(mid, s2, 1.5), a, len, s1, 1.5], [s2.map(v => -v), add(mid, s2, -1.5), a, len, s1, 1.5]])
+        if (seen(n)) out += poly(rect(c, e1, h1, e2, h2).map(tf), inside ? INSIDE : BODY, 1.6);
       ST.forEach((s, i) => {
-        if (b.ls.includes(Math.round(dot(s.p, a)))) faces.push({ c: add(s.p, s.n, 0.5), n: s.n, col: COL[state[i]] });
+        if (!b.ls.includes(Math.round(dot(s.p, a))) || !seen(s.n)) return;
+        out += poly(sticker(add(s.p, s.n, 0.5), others(s.n.map(Math.abs))).map(tf), shade(COL[state[i]], view(tf(s.n))));
       });
-      if (blocks.length > 1) for (const end of [-1, 1]) {  // the cut where this block meets the next: plain black
-        const l = end < 0 ? Math.min(...b.ls) : Math.max(...b.ls);
-        if (l + end >= -1 && l + end <= 1) faces.push({ c: a.map(v => v * (l + end * 0.5)), n: a.map(v => v * end), cut: true });
-      }
-      for (const f of faces) {
-        const nv = view(tf(f.n));
-        if (nv[2] <= 1e-6) continue;
-        const tan = TAN(f.n.map(Math.abs)), pts = h => quad(f.c, tan, h).map(v => P(tf(v))).join(" ");
-        if (f.cut) { out += `<polygon points="${pts(1.5)}" fill="#26262b"/>`; continue; }
-        out += `<polygon points="${pts(0.5)}" fill="#141416" stroke="#141416" stroke-width=".7" stroke-linejoin="round"/>`;
-        const col = shade(f.col, nv);
-        out += `<polygon points="${pts(0.41)}" fill="${col}" stroke="${col}" stroke-width="1.3" stroke-linejoin="round"/>`;
-      }
     }
     return `<svg viewBox="0 0 100 100">${out}${arrow && mv ? arrowSvg(mv) : ""}</svg>`;
   }
@@ -88,10 +97,10 @@
     const xy = pts.map(p => p.split(",").map(Number)), [ex, ey] = xy[3], [px, py] = xy[2];
     const g = Math.atan2(ey - py, ex - px), hd = (r, d) => `${(ex + Math.cos(g + r) * d).toFixed(1)},${(ey + Math.sin(g + r) * d).toFixed(1)}`;
     const d = "M" + pts.join(" L"), [sx, sy] = xy[0];
-    return `<path d="${d}" fill="none" stroke="#fff" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="#18181b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<polygon points="${hd(0, 3)} ${hd(2.45, 8)} ${hd(-2.45, 8)}" fill="#18181b" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>` +
-      `<circle cx="${sx}" cy="${sy}" r="4.4" fill="#6366f1" stroke="#fff" stroke-width="1.6"/>` +
+    return `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="none" stroke="#18181b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<polygon points="${hd(0, 2.6)} ${hd(2.45, 7)} ${hd(-2.45, 7)}" fill="#18181b" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>` +
+      `<circle cx="${sx}" cy="${sy}" r="3.8" fill="#6366f1" stroke="#fff" stroke-width="1.5"/>` +
       (mv.half ? `<text x="${(ex + 6).toFixed(1)}" y="${(ey + 10).toFixed(1)}" font-size="10" font-weight="800" fill="#18181b" stroke="#fff" stroke-width="2.4" paint-order="stroke">×2</text>` : "");
   }
 
@@ -173,12 +182,15 @@
     addEventListener("resize", () => { if (!root.hidden) fit(); });
     document.addEventListener("visibilitychange", () => { if (document.hidden && cur) pause(); });
   }
-  function fit() {  // the biggest cards that still fit on the screen, all of them
-    const g = el(".fc-grid"), inner = el(".fc-in");
-    for (let s = Math.min(170, g.clientWidth / 2.3); s > 30; s *= 0.95) {
-      root.style.setProperty("--s", s.toFixed(1) + "px");
-      if (inner.offsetHeight <= g.clientHeight - 12) return;
-    }
+  function fit() {  // the biggest cards that fit on the screen, all of them; a chunk kept on one line while the
+    // cards can stay a fair size (a Sune, 7 moves, has to wrap on a phone)
+    const g = el(".fc-grid"), inner = el(".fc-in"), rows = [...root.querySelectorAll(".fc-row")];
+    const whole = () => rows.every(r => r.offsetHeight < r.firstElementChild.offsetHeight * 1.5);
+    for (const [wrap, least] of [[false, 62], [true, 30]])
+      for (let s = Math.min(170, g.clientWidth / 2.3); s > least; s *= 0.96) {
+        root.style.setProperty("--s", s.toFixed(1) + "px");
+        if (inner.offsetHeight <= g.clientHeight - 12 && (wrap || whole())) return;
+      }
   }
   function card(k, label, sub) {
     return `<div class="fc-card" data-i="${k}"><b>${esc(label)}</b><div class="fc-cube">${cubeSvg(cur.states[k], cur.moves[k]?.mv, 0, true)}</div><small>${esc(sub)}</small></div>`;
@@ -276,5 +288,5 @@
   window.openCards = open;
   // the back gesture: shut the video first, then the cards
   window.cardsBack = () => (root && !root.hidden ? (el(".fc-video").hidden ? close() : (video(false), true)) : false);
-  window._cards = { parse, apply };  // for the checks
+  window._cards = { parse, apply, cubeSvg };  // for the checks
 })();
