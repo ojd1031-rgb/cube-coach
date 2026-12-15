@@ -168,8 +168,10 @@
       `<div class="fc-title"><b></b><span></span></div><button class="fc-vid" aria-label="Watch the video"></button></div>` +
       `<div class="fc-grid"><div class="fc-in"></div></div>` +
       `<div class="fc-foot"><div class="fc-how"><div class="fc-big"></div><div class="fc-say"><div class="fc-hand"></div><p></p></div></div>` +
-      `<div class="fc-ctl"><button class="fc-play"></button><label>Slow<input type="range" min="0" max="100" aria-label="Speed"></label><span>Fast</span></div></div>` +
-      `<div class="fc-video" hidden><iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button>Back to the cards</button></div>`;
+      `<div class="fc-ctl"><button class="fc-play"></button><button class="fc-puzb">Puzzle</button><label>Slow<input type="range" min="0" max="100" aria-label="Speed"></label><span>Fast</span></div></div>` +
+      `<div class="fc-video" hidden><iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button>Back to the cards</button></div>` +
+      `<div class="fc-puz" hidden><div class="fc-head"><button class="fc-x" aria-label="Back to the moves"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` +
+      `<div class="fc-title"><b></b><span></span></div></div><div class="fc-plist"></div></div>`;
     document.body.appendChild(root);
     el(".fc-x").onclick = close;
     el(".fc-play").onclick = () => (cur.playing ? pause() : play(cur.i >= cur.moves.length ? 0 : cur.i));
@@ -179,6 +181,9 @@
     el(".fc-in").onclick = e => { const c = e.target.closest(".fc-card"); if (c) play(+c.dataset.i); };
     el(".fc-vid").onclick = video;
     el(".fc-video button").onclick = () => video(false);
+    el(".fc-puzb").onclick = () => puzzle();
+    el(".fc-puz .fc-x").onclick = () => puzzle(false);
+    swipes();
     addEventListener("resize", () => { if (!root.hidden) fit(); });
     document.addEventListener("visibilitychange", () => { if (document.hidden && cur) pause(); });
   }
@@ -210,6 +215,7 @@
     el(".fc-title span").textContent = `${e.tab} · ${moves.length} moves`;
     const vid = el(".fc-vid");
     vid.hidden = !e.video;
+    el(".fc-puzb").hidden = !e.puzzles?.length;
     if (e.video) vid.innerHTML = `<svg viewBox="0 0 12 12" width="10" height="10"><path d="M2 1.2 10.5 6 2 10.8z" fill="currentColor"/></svg>${mmss(e.video.start)}`;
     let html = "", k = 0;
     for (const [name, toks] of e.chunks) {
@@ -278,15 +284,64 @@
     requestAnimationFrame(tick);
   }
   function video(show = true) {
-    const box = el(".fc-video"), frame = box.querySelector("iframe"), v = cur.e.video;
+    const box = el(".fc-video"), v = cur.e.video;
     if (show && !navigator.onLine) { el(".fc-how p").innerHTML = "<b>The video needs internet.</b> The cards work without it."; return; }
     if (show) pause();
     box.hidden = !show;
+    const old = box.querySelector("iframe"), frame = old.cloneNode();  // a new frame each time: changing the old one's
     frame.src = show ? `https://www.youtube-nocookie.com/embed/${v.id}?start=${v.start}&autoplay=1&playsinline=1&rel=0&modestbranding=1` : "about:blank";
+    old.replaceWith(frame);  // address would add a page to go back to, and iOS would take over the swipe again
   }
-  function close() { if (!root || root.hidden) return false; video(false); stop(); root.hidden = true; return true; }
+  function puzzle(show = true) {  // this case's own set scrambles (puzzles.json), and no other case's
+    const { name, puzzles } = cur.e;
+    el(".fc-puz").hidden = !show;
+    if (!show) return;
+    pause();
+    el(".fc-puz .fc-title b").textContent = `${name} puzzle`;
+    el(".fc-puz .fc-title span").textContent = "Start solved, yellow on top, green in front";
+    el(".fc-plist").innerHTML = puzzles.map(({ scramble, first }) =>
+      `<div class="fc-pz"><small>${["Scramble", "One F2L pair out", "Two F2L pairs out"][first.length]}</small><b>${esc(scramble)}</b><ol>` +
+      first.map(([n, alg, slot]) => `<li><span>${esc(n)}, ${esc(slot)}</span>${esc(alg)}</li>`).join("") +
+      `<li><span>${esc(name)}</span>${first.length ? "Then solve the case you land in." : "Solve the case you land in."}</li></ol></div>`).join("");
+  }
+  function swipes() {  // a sideways swipe, either way, slides the top screen off: the puzzle first, then the cards
+    let s = null;
+    root.addEventListener("pointerdown", e => {
+      if (e.isPrimary) s = e.target.closest("input, .fc-video") ? null : { x: e.clientX, y: e.clientY };
+    });
+    root.addEventListener("pointermove", e => {
+      if (!s || !e.isPrimary) return;
+      const dx = e.clientX - s.x, dy = e.clientY - s.y;
+      if (!s.top) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dx) < Math.abs(dy)) { s = null; return; }
+        s.top = el(".fc-puz").hidden ? root : el(".fc-puz");
+        s.top.style.transition = "none";
+        root.setPointerCapture(e.pointerId);  // so letting go on a card doesn't count as a tap on it
+      }
+      s.top.style.transform = `translateX(${dx}px)`;
+    });
+    const up = e => {
+      if (!s || !e.isPrimary) return;
+      const { top, x } = s, dx = e.clientX - x;
+      s = null;
+      if (!top) return;
+      const off = e.type === "pointerup" && Math.abs(dx) > 60;
+      top.style.transition = "transform .18s ease-out";
+      top.style.transform = off ? `translateX(${dx < 0 ? -100 : 100}%)` : "";
+      if (off) setTimeout(() => { if (top === root) close(); else puzzle(false); top.style.transition = top.style.transform = ""; }, 180);
+    };
+    // the swipe is ours: otherwise the browser thinks the page is still coasting and swallows the next tap
+    root.addEventListener("touchmove", e => { if (s?.top && e.cancelable) e.preventDefault(); }, { passive: false });
+    root.addEventListener("pointerup", up);
+    root.addEventListener("pointercancel", up);
+  }
+  function close() { if (!root || root.hidden) return false; video(false); puzzle(false); stop(); root.hidden = true; return true; }
   window.openCards = open;
-  // the back gesture: shut the video first, then the cards
-  window.cardsBack = () => (root && !root.hidden ? (el(".fc-video").hidden ? close() : (video(false), true)) : false);
+  window.cardsBack = () => {  // Esc or Android's back button: the video first, then the puzzle, then the cards
+    if (!root || root.hidden) return false;
+    if (!el(".fc-video").hidden) video(false); else if (!el(".fc-puz").hidden) puzzle(false); else close();
+    return true;
+  };
   window._cards = { parse, apply, cubeSvg };  // for the checks
 })();

@@ -1,6 +1,6 @@
 // Keeps everything on the phone, so Cube Coach opens offline: the app's own files (kept per VERSION: bump it whenever
 // they change, so phones pick up the new copy) and Python/OpenCV from the CDN (kept across versions: they never change).
-const VERSION = "cube-coach-27";
+const VERSION = "cube-coach-28";
 const CDN = "cube-coach-cdn";
 const SHELL = ["./", "index.html", "app.css", "app.js", "coach.js", "cards.js", "cards.json", "manifest.json", "icon-192.png", "icon-512.png",
   "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf", "fonts/PlusJakartaSans-Bold.ttf",

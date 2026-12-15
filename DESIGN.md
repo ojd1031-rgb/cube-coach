@@ -81,6 +81,9 @@ Tapping a case on the Coach sheet opens its flashcards (`cards.js`, data `cards.
   and a faint indigo tint, the cards themselves stay still. A tap on a card plays from there; the speed slider runs
   from 1.8 s down to 0.25 s a turn. Beside the cube, the move's finger is named and lit on a hand.
 - The small "▶ m:ss" pill opens the video at that time. Offline it says the video needs internet.
+- Puzzle, beside Play, opens that case's own set scrambles (one F2L pair out, then two) and no other case's.
+- A sideways swipe, either way, slides the top screen off with the finger: the puzzle first, then the cards. The app never
+  adds pages to the history on an iPhone, or iOS takes the swipe over and shows a blank picture.
 
 ## Touch
 

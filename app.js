@@ -1087,12 +1087,16 @@ addEventListener("resize", units);
 units();
 document.addEventListener("touchstart", () => {}, { passive: true });  // lets iPhone show the pressed look at once
 
-// the phone's back gesture closes things first, like Esc on the PC
-history.pushState(null, "", location.href);
-addEventListener("popstate", () => {
-  const closed = window.cardsBack?.() || (ui.tab === "Coach" ? window.coachBack?.() : back());
-  if (closed) history.pushState(null, "", location.href); else history.back();
-});
+// Android's back button closes things first, like Esc on the PC. Never on an iPhone (the only place navigator.standalone
+// exists): with a page to go back to, iOS takes the swipe over and shows its own picture of that page, which is blank,
+// for up to a few seconds. With nothing to go back to it leaves swipes alone, and cards.js and coach.js handle them.
+if (!("standalone" in navigator)) {
+  history.pushState(null, "", location.href);
+  addEventListener("popstate", () => {
+    const closed = window.cardsBack?.() || (ui.tab === "Coach" ? window.coachBack?.() : back());
+    if (closed) history.pushState(null, "", location.href); else history.back();
+  });
+}
 
 addEventListener("pagehide", () => { if (store.pending) store.flush(); });
 renderTimer();
@@ -1108,7 +1112,8 @@ if ("serviceWorker" in navigator && !new URLSearchParams(location.search).has("t
     if (switching) return;
     switching = true;
     const go = () => {
-      if (tm.state !== "idle" || touch || ui.layers.length) { setTimeout(go, 1000); return; }
+      if (tm.state !== "idle" || touch || ui.layers.length || ui.tab === "Coach") {  // not while reading an algorithm either
+        setTimeout(go, 1000); return; }
       if (store.pending) store.flush();
       sessionStorage.setItem("cc:updated", scr);  // keep the scramble on screen across the switch
       location.reload();

@@ -928,7 +928,7 @@
 "section": "Less common  \u00b7  1 in 149.2",
 "name": "F2L 39",
 "alg": "(R U' R') (U' R U' R') d R' U' R",
-"state": "BUUBUUFUFULBRRBRRDLRRFFFFFFDDDDDDDDBRUULLLLLLLFURBBRBB",
+"state": "LRRUUULUUBLUFRRFRRUBRFFRFFDDDRDDDDDDBFFLLLLLLFUUBBBBBB",
 "src": "cube.academy",
 "video": {
 "id": "3tYj-9f4dA0",
@@ -945,7 +945,7 @@
 "section": "Less common  \u00b7  1 in 149.2",
 "name": "F2L 41",
 "alg": "(R U' R') (d R' U2 R) U R' U2 R",
-"state": "LUFUUFUUUBURRRBRRRFRRFFFFFFDDDDDDDDDBLLLLLLLLUBURBBBBB",
+"state": "UUBUUUULLURUFRRRRRRUFFFRFFFDDDDDDDDDLFFLLLLLLRBBBBBBBB",
 "src": "cube.academy",
 "video": {
 "id": "3tYj-9f4dA0",
@@ -962,7 +962,7 @@
 "section": "Less common  \u00b7  1 in 149.2",
 "name": "F2L 40",
 "alg": "(R U R') (U' R U' R') U2 y' R' U' R",
-"state": "UUBUUBFUBUUURRBRRBUFLFFFFFFDDDDDDDDRFRRLLLLLLRLLRBBDBB",
+"state": "LUUUUURRRFBBFRRDRRUUUFFRFFRDDFDDDDDDULBLLLLLLLFFBBBBBB",
 "src": "cube.academy",
 "video": {
 "id": "3tYj-9f4dA0",

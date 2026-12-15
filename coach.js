@@ -243,7 +243,10 @@
   ui.addEventListener("pointerup", e => {
     if (!down || !py) return;
     setTimeout(() => wake && wake(), 0);
-    if (down.moved && Math.abs(down.v || 0) > 0.15 && performance.now() - down.t < 80 && py.globals.get("can_fling")())
+    const dx = e.clientX - down.x;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - down.y) && py.runPython("bool(coach.sheet.get('puzzles'))"))
+      window.coachBack();  // a sideways swipe closes a group's puzzles
+    else if (down.moved && Math.abs(down.v || 0) > 0.15 && performance.now() - down.t < 80 && py.globals.get("can_fling")())
       fling(down.v);  // a flick keeps going and slows down, like any phone list
     if (!down.moved) {
       const [x, y] = layout(e);
