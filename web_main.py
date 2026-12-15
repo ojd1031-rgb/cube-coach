@@ -290,6 +290,13 @@ def sync_done(gist_id, error):
     practice.synced(gist_id or None, None, error or None)
 
 
+def can_fling():
+    """Whether a flick should keep scrolling after the finger lifts (lists and the Algorithms sheet)."""
+    if practice.tab == "Coach":
+        return bool(coach.sheet["open"] and coach.sheet.get("clip") is None and not coach.sheet.get("puzzles"))
+    return practice.tab in ("Times", "Sessions") and not practice.ui["modal"] and not practice.ui["detail"]
+
+
 def drag(dy):
     """A finger drag of dy layout units (up is negative): scrolls the sheet, or the vault a card at a time."""
     unpress()

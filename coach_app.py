@@ -902,8 +902,6 @@ def draw_vault(p, coach, x, y, inner):
 def draw_panel(coach, k=1.0):
     p = Pen((PW, PH), BG, k)
     p.text((4, 0), "Cube Coach", 30, "black")
-    p.text((6, 44), "Turn the cube in front", 15, fill=MUTED)
-    p.text((6, 63), "of the camera", 15, fill=MUTED)
     adv = coach.settings.get("advanced")
     bx0, by0, bx1, by1 = ADV_BTN
     p.box(ADV_BTN, 18, ACCENT if adv else CARD2)
@@ -1243,6 +1241,28 @@ def sheet_page(tab, k, mastered=frozenset()):
     return im, [(sec, y) for sec, y in heads], total, [(c[0], c[1], c[2], c[3], c[4]) for c in cards], pills
 
 
+@functools.lru_cache(32)
+def _sheet_head(tab, k, w_):
+    """The sheet's top: title, the tabs and the Camera button. Drawn once per tab and size, so scrolling is cheap."""
+    head = Pen((W, SHEET_HEAD), BG, k)
+    buttons = {}
+    head.text((24, 14), "Algorithms", 34, "black")
+    x = 24
+    for t in SHEET_TABS:
+        w = head.width(t, 16, "bold") + 34
+        on = t == tab
+        head.box((x, 64, x + w, 100), 18, ACCENT if on else CARD)
+        head.text((x + w / 2, 82), t, 16, "bold", WHITE if on else TEXT, "mm")
+        buttons[("tab", t)] = (x, 64, x + w, 100)
+        x += w + 8
+    cw = head.width("Camera", 16, "bold") + 64
+    head.box((W - 24 - cw, 12, W - 24, 56), 22, ACCENT)
+    draw_icon(head, "Coach", W - 24 - cw + 26, 34, 22, WHITE, 2)
+    head.text((W - 24 - cw + 42, 34), "Camera", 16, "bold", WHITE, "lm")
+    buttons["sheet"] = (W - 24 - cw, 12, W - 24, 56)
+    return head.done(), buttons
+
+
 def draw_sheet(coach, k, foot=0):
     """The algorithm sheet: fills the window above the tab bar (foot units high); returns the picture and its
     clickable areas. It is the Coach tab's first screen; its corner button opens the camera."""
@@ -1257,49 +1277,13 @@ def draw_sheet(coach, k, foot=0):
     top = round(coach.sheet["scroll"] * k)
     im.paste(page.crop((0, top, page.width, min(page.height, top + round(view_h * k)))),
              (round(24 * k), round(SHEET_HEAD * k)))
-    head = Pen((W, SHEET_HEAD), BG, k)
-    buttons = {}
-    head.text((24, 14), "Algorithms", 34, "black")
-    lvl = next((e.get("level") for e in SHEET if e["tab"] == tab and e.get("level")), "")
-    if W > 1000:  # upright there's no room for the line beside the title
-        head.text((26 + head.width("Algorithms", 34, "black") + 14, 32),
-                  f"{tab}: {lvl}.   Most common cases first.   Algorithms from cube.academy, every one checked.",
-                  15, "semi", MUTED)
-    x = 24
-    for t in SHEET_TABS:
-        w = head.width(t, 16, "bold") + 34
-        on = t == tab
-        head.box((x, 64, x + w, 100), 18, ACCENT if on else CARD)
-        head.text((x + w / 2, 82), t, 16, "bold", BG if on else TEXT, "mm")
-        buttons[("tab", t)] = (x, 64, x + w, 100)
-        x += w + 8
-    x += 18
-    if W < 1000:
-        heads_ = []  # upright there's no room for the jump links: scrolling reaches every section
-    else:
-        heads_ = heads
-        head.text((x, 82), "Jump to", 14, "semi", FAINT, "lm")
-    x += head.width("Jump to", 14, "semi") + 10
-    yy = 64
-    for sec, y in heads_:
-        w = head.width(sec.replace("  ·  ", "   "), 13, "semi") + 22
-        if x + w > W - 24:
-            x, yy = x - 0, yy  # out of room: the rest are reached by scrolling
-            break
-        head.box((x, yy + 6, x + w, yy + 30), 12, CARD2)
-        head.text((x + w / 2, yy + 18), sec.replace("  ·  ", "   "), 13, "semi", MUTED, "mm")
-        buttons[("jump", y)] = (x, yy + 6, x + w, yy + 30)
-        x += w + 6
-    cw = head.width("Camera", 16, "bold") + 64
-    head.box((W - 24 - cw, 12, W - 24, 56), 22, ACCENT)
-    draw_icon(head, "Coach", W - 24 - cw + 26, 34, 22, WHITE, 2)
-    head.text((W - 24 - cw + 42, 34), "Camera", 16, "bold", WHITE, "lm")
-    buttons["sheet"] = (W - 24 - cw, 12, W - 24, 56)
+    head_img, head_b = _sheet_head(tab, k, W)
+    buttons = dict(head_b)
     if coach.sheet["max"]:
         frac = coach.sheet["scroll"] / coach.sheet["max"]
         th = max(40, view_h * view_h / total)
         ty = SHEET_HEAD + (view_h - th) * frac
-    im.paste(head.done(), (0, 0))
+    im.paste(head_img, (0, 0))
     if coach.sheet["max"]:
         d = SDraw(im, k, (W, H))
         d.rounded_rectangle([W - 14, ty, W - 8, ty + th], 3, fill=CARD2)
@@ -2212,8 +2196,6 @@ class Practice:
             self._grid_args = None
             return
         self._grid_args = (items, cols, ch, tsize, dsize, gap, cw, rows)
-        if u["max"] and not PORTRAIT:
-            p.text((W - 40, 820), "Scroll for more", 13, "semi", FAINT, "rm")
 
     def grid_layer(self, im, b, k):
         """Paste the visible part of the Times grid onto im and add its cards' buttons. The cards are drawn on a strip
@@ -2249,8 +2231,8 @@ class Practice:
     def draw_stats(self, p, b):
         s, solves, sess = self.stats(), self.solves(), self.store.session()
         p.text((40, 56), "Stats", 42, "black", TEXT, "lm")
-        p.text((40 + p.width("Stats", 42, "black") + 24, 60), f"{sess['name']}  ·  {s['count']} solves" +
-               (f"  ·  standard deviation {tc.fmt(s['sd'])}" if s["sd"] else ""), 21, "semi", MUTED, "lm")
+        p.text((40 + p.width("Stats", 42, "black") + 24, 60), f"{sess['name']}  ·  {s['count']} solves", 21, "semi",
+               MUTED, "lm")
         best_id = None
         if s["best"] is not None:
             best_id = min((x_ for x_ in solves if tc.value(x_) is not None), key=tc.value)["id"]
@@ -2409,8 +2391,6 @@ class Practice:
                        fill=RED if name_[0] == "sdel" and confirm else CARD2)
                 bx -= 10
             b[("use", sid)] = (x0, y0, x0 + cw, y0 + chh)
-        if u["smax"]:
-            p.text((1150, CB + 6), "Scroll for more", 15, "semi", FAINT, "rm")
         # settings
         sx = 1170
         p.box((sx, 104, W - 40, CB), 26, CARD)

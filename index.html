@@ -270,8 +270,23 @@ async function loop() {
 // taps and drags, in layout units; on the timer a finger down is "hold to get ready"
 let down = null;
 function layout(e) { const rect = ui.getBoundingClientRect(); return [(e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc]; }
+let flingId = 0;
+function fling(v) {  // v: layout units per ms
+  const id = ++flingId;
+  let last = performance.now();
+  const go = now => {
+    if (id !== flingId) return;
+    const dt = Math.min(40, now - last); last = now;
+    py.globals.get("drag")(v * dt);
+    v *= Math.pow(0.95, dt / 16);
+    if (wake) wake();
+    if (Math.abs(v) > 0.02) requestAnimationFrame(go);
+  };
+  requestAnimationFrame(go);
+}
 ui.addEventListener("pointerdown", e => {
   if (!py) return;
+  flingId++;  // a touch stops a fling
   setTimeout(() => wake && wake(), 0);
   unlockAudio();
   const [x, y] = layout(e);
@@ -282,7 +297,9 @@ ui.addEventListener("pointermove", e => {
   if (!down || !py || down.timer) return;
   if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
   if (!down.moved) return;
-  down.acc += (e.clientY - down.last) / kc; down.last = e.clientY;
+  const now = performance.now(), step = (e.clientY - down.last) / kc;
+  down.v = 0.7 * (down.v || 0) + 0.3 * step / Math.max(1, now - (down.t || now - 16)); down.t = now;
+  down.acc += step; down.last = e.clientY;
   if (py.globals.get("drag")(down.acc)) down.acc = 0;
   if (wake) wake();  // show the scroll on the next frame, not after the idle wait
 });
@@ -297,6 +314,8 @@ ui.addEventListener("pointerup", e => {
     py.globals.get("lift")((e.clientX - down.x) / kc, (e.clientY - down.y) / kc, performance.now());
     down = null; return;
   }
+  if (down.moved && Math.abs(down.v || 0) > 0.15 && performance.now() - down.t < 80 && py.globals.get("can_fling")())
+    fling(down.v);  // a flick keeps going and slows down, like any phone list
   if (!down.moved) {
     const rect = ui.getBoundingClientRect();
     const got = py.globals.get("click")((e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc);
