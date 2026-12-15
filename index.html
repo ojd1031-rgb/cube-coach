@@ -3,31 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0f172a">
+<meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Cube Coach">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Cube Coach</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0f172a; overflow: hidden; touch-action: none;
+  html, body { margin: 0; height: 100%; background: #f2f2f7; overflow: hidden; touch-action: none;
                -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #stage { position: absolute; transform-origin: 0 0; }
-  #cam { position: absolute; object-fit: cover; transform: scaleX(-1); background: #1b2336; }
+  #cam { position: absolute; object-fit: cover; transform: scaleX(-1); background: #e9e9ef; }
   #ui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-  #clip { position: absolute; border: 0; display: none; background: #0f172a; }
+  #clip { position: absolute; border: 0; display: none; background: #f2f2f7; }
   #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-         gap: 14px; color: #b6c2d4; font: 600 17px system-ui, sans-serif; text-align: center; padding: 24px;
-         background: #0f172a; }
-  #msg b { color: #f8fafc; font-size: 28px; font-weight: 800; }
-  #bar { width: 220px; height: 6px; border-radius: 3px; background: #2a3449; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 0; background: #8e9afb; transition: width .3s; }
+         gap: 14px; color: #55555c; font: 600 17px system-ui, sans-serif; text-align: center; padding: 24px;
+         background: #f2f2f7; }
+  #msg b { color: #1c1c1e; font-size: 28px; font-weight: 800; }
+  #bar { width: 220px; height: 6px; border-radius: 3px; background: #e1e1e8; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #4f46e5; transition: width .3s; }
   #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
-          gap: 10px; background: #0f172a; color: #f8fafc; font: 800 24px system-ui, sans-serif; text-align: center; }
-  #turn span { color: #b6c2d4; font: 600 16px system-ui, sans-serif; }
-  @media (orientation: portrait) { #turn { display: flex; } }
+          gap: 10px; background: #f2f2f7; color: #1c1c1e; font: 800 24px system-ui, sans-serif; text-align: center; }
+  #turn span { color: #55555c; font: 600 16px system-ui, sans-serif; }
+  @media (orientation: landscape) and (pointer: coarse) and (max-height: 520px) { #turn { display: flex; } }
 </style>
 </head>
 <body>
@@ -37,11 +37,11 @@
   <iframe id="clip" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
 </div>
 <div id="msg"><b>Cube Coach</b><span id="status">Loading…</span><div id="bar"><i></i></div>
-  <span style="font-size:13px;color:#94a3b8">The first start downloads about 30 MB. After that it opens fast, even offline.</span></div>
-<div id="turn">Turn your phone sideways<span>Cube Coach is laid out like the PC app: wide.</span></div>
+  <span style="font-size:13px;color:#6c6c74">The first start downloads about 30 MB. After that it opens fast, even offline.</span></div>
+<div id="turn">Hold your phone upright<span>Cube Coach is laid out for the phone held straight up.</span></div>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
 <script>
-const W = 1800, H = 906, CAM = [24, 80, 1376, 840];
+let W = 900, H = 1740, CAM = [20, 132, 880, 792];  // the layout's size and camera box (read from Python at start)
 const FILES = ["cfop.py", "vision.py", "timer_core.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
                "zbll.json", "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf",
                "fonts/PlusJakartaSans-Bold.ttf", "fonts/PlusJakartaSans-ExtraBold.ttf"];
@@ -270,7 +270,7 @@ ui.addEventListener("pointerup", e => {
   if (!down.moved) {
     const rect = ui.getBoundingClientRect();
     const got = py.globals.get("click")((e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc);
-    effects(py.globals.get("_effects")());  // now, inside the tap: phones only allow copying and boxes then
+    effects(py.globals.get("take_effects")());  // now, inside the tap: phones only allow copying and boxes then
     if (got === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   }
   down = null;
@@ -301,6 +301,8 @@ async function main() {
   }
   py.FS.chdir("/app");
   await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
+  [W, H, ...CAM] = py.runPython("[app.W, app.H, *app.CAM_BOX]").toJs();
+  fit();
   $("msg").style.display = "none";
   loop();
 }

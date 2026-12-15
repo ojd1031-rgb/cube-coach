@@ -40,6 +40,7 @@ app.save_settings = _counted(app.save_settings)
 app.Coach._write_vault = _counted(app.Coach._write_vault)
 tc.Store.save = _counted(tc.Store.save)
 
+app.use_portrait()  # the phone is held upright: the tall layout, for every tab
 coach, screen, steady = app.Coach(), app.Screen(), vision.Steady()
 practice = coach.practice
 practice.phone = True
@@ -58,7 +59,7 @@ def files():
     return out
 
 
-def _effects():
+def take_effects():
     out = []
     while practice.effects:
         out.append(list(practice.effects.pop(0)))
@@ -78,7 +79,7 @@ def step(rgba, w, h, k, t=None):
         img = None if same else im.convert("RGBA")
         return {"img": None if same else img.tobytes(), "w": img.width if img else 0, "h": img.height if img else 0,
                 "clip": None, "camera": False, "camera_on": False, "live": practice.live(t), "saved": _rev[0],
-                "effects": _effects()}
+                "effects": take_effects()}
     state["shown"] = None
     frame = None
     if rgba is not None:
@@ -106,7 +107,7 @@ def step(rgba, w, h, k, t=None):
         clip = dict(app.SHEET[coach.sheet["clip"]]["video"], box=list(coach.sheet["video_box"]))
     return {"img": im.tobytes(), "w": im.width, "h": im.height, "clip": clip,
             "camera": not coach.sheet["open"], "camera_on": True, "live": False, "saved": _rev[0],
-            "effects": _effects()}
+            "effects": take_effects()}
 
 
 def click(x, y):
@@ -151,7 +152,8 @@ def click(x, y):
                 coach.set_step(name[1])
             return
     for name, (bx0, by0, bx1, by1) in ([] if coach.sheet["open"] else list(coach.buttons.items())):
-        if app.PX + bx0 <= x <= app.PX + bx1 and app.PY + by0 <= y <= app.PY + by1:
+        z = app.PANEL_ZOOM  # the panel is drawn zoomed: its buttons are in its own units
+        if app.PX + bx0 * z <= x <= app.PX + bx1 * z and app.PY + by0 * z <= y <= app.PY + by1 * z:
             if name == "adv":
                 coach.toggle_advanced()
             elif name == "vault":
@@ -234,7 +236,7 @@ def drag(dy):
         return 1
     if coach.sheet["open"]:
         if coach.sheet.get("clip") is None and not coach.sheet.get("puzzles"):
-            coach.sheet["scroll"] = max(0, min(coach.sheet["max"], coach.sheet["scroll"] - dy))
+            coach.sheet["scroll"] = max(0, min(coach.sheet["max"], coach.sheet["scroll"] - dy / app.SHEET_ZOOM))
         return 1
     if coach.vault_open and coach.vault and abs(dy) > 60:
         coach.vault_scroll = max(0, min(len(coach.vault) - 1, coach.vault_scroll + (1 if dy < 0 else -1)))

@@ -1,17 +1,18 @@
 ---
 name: Cube Coach
 colors:
-  background: "#0F172A"
-  card: "#1B2336"
-  card-raised: "#2A3449"
-  line: "#334155"
-  text: "#F8FAFC"
-  text-muted: "#B6C2D4"
-  text-faint: "#94A3B8"
-  accent: "#8E9AFB"
-  good: "#22C55E"
-  warn: "#F59E0B"
+  background: "#F2F2F7"
+  card: "#FFFFFF"
+  card-raised: "#E9E9EF"
+  line: "#E0E0E6"
+  text: "#1C1C1E"
+  text-muted: "#55555C"
+  text-faint: "#6C6C74"
+  accent: "#4F46E5"
+  good: "#15803D"
+  warn: "#B46400"
   danger: "#EA303A"
+  shadow: "#282C50"
 typography:
   timer:
     fontFamily: Plus Jakarta Sans
@@ -51,20 +52,23 @@ spacing:
 ## Overview
 
 A practice tool used in the hand: one big number, one scramble, and the averages a cuber checks between solves.
-Dark slate because it is used at a desk or on a sofa, often in the evening, with a cube in both hands. Quiet chrome,
-so the time and the scramble carry the screen. One indigo accent, chosen because it is no cube colour; green means
-"done" or "ready", red means "holding" or "delete", amber means a +2.
+Light, like CubeTime on the iPhone: an iOS-grey ground with white glass cards that float on soft shadows (Liquid
+Glass used only as a material for panels and the tab bar; content sits on it, never behind it). Quiet chrome, so the
+time and the scramble carry the screen. One indigo accent, chosen because it is no cube colour; green means "done" or
+"ready", red means "holding" or "delete", amber means a +2. Text over the live camera stays light on dark bubbles.
 
-Units are layout units on a 1800 x 906 canvas. The PC window and the phone both scale that canvas to fit; the phone
-fits it inside the safe area (clear of the Dynamic Island and the home bar).
+Units are layout units. The PC uses a 1800 x 906 canvas; the phone is held upright and uses a 900 x 1740 canvas
+(`use_portrait`), fitted inside the safe area (clear of the Dynamic Island and the home bar). Upright, the coach's
+panel and the Algorithms sheet are drawn 1.4x bigger so they stay readable.
 
 ## Colors
 
 - **Background (#0F172A):** the ground of every screen.
-- **Card (#1B2336):** every panel, with a thin **line (#334155)** edge. Elevation is declared once: edge, no shadow.
-- **Card raised (#2A3449):** controls sitting on a card.
+- **Card (#FFFFFF):** every panel: white glass with a hairline **line (#E0E0E6)** edge and one soft shadow
+  (offset 8, blur 16), worked out at quarter size so it stays cheap on the phone.
+- **Card raised (#E9E9EF):** controls sitting on a card.
 - **Text / muted / faint:** all clear 4.5:1 on background, card and card raised.
-- **Accent (#8E9AFB):** the selected tab or choice, and the one main action on a screen. Text on it is background.
+- **Accent (#4F46E5):** the selected choice and the one main action on a screen. Text on it is white.
 - **Cube colours** only ever appear as stickers (scramble pictures, the coach), never as interface colour.
 
 ## Typography
@@ -80,7 +84,8 @@ wiggles. Weight and size make hierarchy; no gradient text, no all-caps eyebrows 
 
 ## Components
 
-- **Tab bar:** Timer, Times, Stats, Sessions, Coach. The coach screen carries a compact copy at the top.
+- **Tab bar:** a floating glass capsule; each tab is a drawn line icon over its label, the current one tinted
+  with the accent. On the PC's coach screen a compact copy sits at the top.
 - **Segmented control:** a card-coloured pill with the current choice lit in accent.
 - **Buttons:** card-raised pills; danger red for delete; accent for the one main action.
 - **Solve card (Times):** time in the middle (amber for +2, red for DNF), date under it, accent dot for a note.
