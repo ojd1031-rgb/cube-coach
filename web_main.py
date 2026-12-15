@@ -40,7 +40,12 @@ app.save_settings = _counted(app.save_settings)
 app.Coach._write_vault = _counted(app.Coach._write_vault)
 tc.Store.save = _counted(tc.Store.save)
 
-app.use_portrait()  # the phone is held upright: the tall layout, for every tab
+try:  # the page measured this phone: lay out to its exact shape, so the screen is filled to the bottom
+    with open("screen.json") as _f:
+        _shape = json.load(_f)
+except (OSError, ValueError):
+    _shape = {}
+app.use_portrait(_shape.get("h", 1740), _shape.get("bottom", 0))  # the phone is held upright, on every tab
 coach, screen, steady = app.Coach(), app.Screen(), vision.Steady()
 practice = coach.practice
 practice.phone = True

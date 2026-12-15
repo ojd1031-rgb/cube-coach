@@ -28,6 +28,7 @@ WHITE, SHADOW = (255, 255, 255), (40, 44, 80)
 ON_CAM, ON_CAM_MUTED, CAM_GOOD = (248, 250, 252), (196, 204, 218), (34, 197, 94)  # over the camera: always light
 PORTRAIT = False  # the phone held upright: a tall canvas (see use_portrait)
 LIVE_Y = 410  # where the big number sits (lower and bigger room upright, see use_portrait)
+CB = 812  # upright: where the content ends, just above the tab bar (set by use_portrait from the phone's height)
 PANEL_ZOOM = SHEET_ZOOM = 1.0  # upright, the coach's panel and the Algorithms sheet are drawn bigger to stay readable
 SWATCH = {"white": (244, 244, 238), "yellow": (255, 212, 0), "red": (234, 48, 58),
           "orange": (255, 136, 16), "green": (20, 188, 98), "blue": (38, 110, 255)}
@@ -1362,16 +1363,21 @@ def steady_text(width, put, cx, s):
 TAB_TINT = (232, 231, 252)  # the lit tab: a faint wash of the accent
 
 
-def use_portrait():
-    """The phone held upright: everything is laid out on a tall 900 x 1740 canvas. Call before drawing anything."""
-    global W, H, CAM_BOX, PX, PY, PW, PH, ADV_BTN, VAULT_BTN, BAR, PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y
-    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y = True, 1.4, 1.4, 760
-    W, H = 900, 1740
+def use_portrait(h=1740, bottom=0):
+    """The phone held upright: everything is laid out on a tall canvas 900 wide and h high, h matching the phone's own
+    shape so the screen is filled top to bottom. bottom: layout units kept free under the tab bar for the home bar.
+    Call before drawing anything."""
+    global W, H, CAM_BOX, PX, PY, PW, PH, ADV_BTN, VAULT_BTN, BAR, PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y, CB
+    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM = True, 1.4, 1.4
+    W, H = 900, max(1500, round(h))
+    end = H - max(0, bottom)               # the lowest point anything is drawn: just above the home bar
+    BAR = (40, end - 100, 860, end - 6)
+    CB = BAR[1] - 18                       # the content's bottom edge, over the tab bar
+    LIVE_Y = round((250 + CB - 200) / 2) - 70  # the big number, in the middle of the open area
     CAM_BOX = (20, 132, 880, 792)          # the camera, 860 x 660
     PX, PY = 20, 884                       # the coach's answer panel, under the camera and its buttons
-    PW, PH = round(860 / PANEL_ZOOM), round(740 / PANEL_ZOOM)  # in the panel's own (zoomed) units
+    PW, PH = round(860 / PANEL_ZOOM), round((CB + 2 - PY) / PANEL_ZOOM)  # in the panel's own (zoomed) units
     ADV_BTN, VAULT_BTN = (PW - 130, 4, PW, 44), (PW - 130, 50, PW, 80)
-    BAR = (40, 1640, 860, 1734)
 
 
 def zoomed(z, k, fn):
@@ -1621,7 +1627,7 @@ class Practice:
 
     def grid(self):
         """The scrolling part of the Times tab."""
-        return (40, 300, W - 40, 1622) if PORTRAIT else (40, 150, W - 40, 812)
+        return (40, 300, W - 40, CB) if PORTRAIT else (40, 150, W - 40, 812)
 
     def tap_h(self):
         """Button height: taller on the phone, where the whole layout is shrunk to fit the screen."""
@@ -2288,9 +2294,9 @@ class Practice:
                 b[name] = (x, LIVE_Y + 150, x + bw, LIVE_Y + 150 + bh)
                 x += bw + gap
         hint = note or "Hold anywhere until it turns green, then let go"
-        p.text((W / 2, 1440), hint, 19, "semi", TEXT if note else FAINT, "mm")
+        p.text((W / 2, CB - 182), hint, 19, "semi", TEXT if note else FAINT, "mm")
         # the numbers: one slim card, not a button, so touching it starts the timer like anywhere else
-        y0, y1 = 1474, 1622
+        y0, y1 = CB - 148, CB
         p.box((40, y0, W - 40, y1), 28, CARD)
         draw_net(p, self.scr, 40 + 20, y0 + (y1 - y0 - 138) / 2, 14)
         rows = self.timer_rows()
@@ -2387,7 +2393,7 @@ class Practice:
                 if best not in (None, tc.DNF):
                     b[("avg", n, "best")] = (600, y - 24, W - 60, y + 24)
         self.draw_dist(p, (40, 780, W - 40, 1150), solves, size=16)
-        self.draw_trend(p, b, (40, 1170, W - 40, 1620), solves, size=16)
+        self.draw_trend(p, b, (40, 1170, W - 40, CB), solves, size=16)
 
     def draw_sessions_p(self, p, b, note):
         u, st = self.ui, self.store
@@ -2396,7 +2402,7 @@ class Practice:
             p.text((40, 116), note, 21, "semi", TEXT, "lm")
         button(p, b, "newsession", W - 40 - 250, 34, "+  New session", size=20, fill=ACCENT, fg=WHITE, w=250, h=64)
         live = st.sessions()
-        chh, gap, top, bottom = 196, 20, 150, 800
+        chh, gap, top, bottom = 196, 20, 150, CB - 822
         u["smax"] = max(0, len(live) * (chh + gap) - (bottom - top))
         u["sscroll"] = min(u["sscroll"], u["smax"])
         for i, (sid, s) in enumerate(live):
@@ -2422,8 +2428,8 @@ class Practice:
                 bx -= 12
             b[("use", sid)] = (40, y0, W - 40, y0 + chh)
         # settings
-        y = 830
-        p.box((40, y, W - 40, 1622), 34, CARD)
+        y = CB - 792  # the settings card keeps its size; the session list gets whatever height is left above it
+        p.box((40, y, W - 40, CB), 34, CARD)
         p.text((72, y + 52), "Settings", 32, "black", TEXT, "lm")
         hold, bh = int(self.settings.get("hold", 300)), 64
         p.text((72, y + 128), "Hold time", 23, "bold", TEXT, "lm")

@@ -59,14 +59,22 @@ const probe = document.createElement("div");
 probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:" +
   "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
 document.body.appendChild(probe);
-function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx), keeping the PC layout's shape
+function insets() {
   const cs = getComputedStyle(probe), inset = n => parseFloat(cs["padding" + n]) || 0;
-  const l = inset("Left"), r = inset("Right"), t = inset("Top"), b = inset("Bottom");
-  const aw = innerWidth - l - r, ah = innerHeight - t - b;
+  return { l: inset("Left"), r: inset("Right"), t: inset("Top"), b: inset("Bottom") };
+}
+function screenShape() {  // the layout height that fills this phone exactly, and the room to keep for the home bar
+  const { l, r, t, b } = insets(), k0 = (innerWidth - l - r) / W;
+  return { h: Math.round((innerHeight - t) / k0), bottom: Math.max(0, b - 12) / k0 };
+}
+function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx): the full width, from under the top inset
+  // down to the very bottom (the layout itself keeps the tab bar above the home bar)
+  const { l, r, t } = insets();
+  const aw = innerWidth - l - r, ah = innerHeight - t;
   kc = Math.min(aw / W, ah / H);
   kpx = Math.min(1, Math.round(kc * devicePixelRatio * 100) / 100);
   Object.assign(stage.style, { width: W * kc + "px", height: H * kc + "px",
-    left: l + (aw - W * kc) / 2 + "px", top: t + (ah - H * kc) / 2 + "px" });
+    left: l + (aw - W * kc) / 2 + "px", top: t + Math.max(0, ah - H * kc) / 2 + "px" });
   Object.assign(cam.style, { left: CAM[0] * kc + "px", top: CAM[1] * kc + "px", width: (CAM[2] - CAM[0]) * kc + "px",
     height: (CAM[3] - CAM[1]) * kc + "px", borderRadius: 26 * kc + "px" });
 }
@@ -302,6 +310,7 @@ async function main() {
     if (text != null) py.FS.writeFile("/app/" + name, text);
   }
   py.FS.chdir("/app");
+  py.FS.writeFile("/app/screen.json", JSON.stringify(screenShape()));  // so the layout matches this phone's shape
   await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
   [W, H, ...CAM] = py.runPython("[app.W, app.H, *app.CAM_BOX]").toJs();
   fit();
