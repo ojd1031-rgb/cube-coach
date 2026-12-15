@@ -225,9 +225,9 @@
   }
   // the player: one bigger cube under the cards does every move; the card for the move playing gets a ring
   function big(state, mv, t, arrow) { el(".fc-big").innerHTML = cubeSvg(state, mv, t, arrow); }
-  function rest() {  // the player at rest: the cube before the next move, with its arrow (or the result)
-    const k = cur.i, m = cur.moves[k];
-    big(cur.states[Math.min(k, cur.moves.length)], m && m.mv, 0, !!m);
+  function rest() {  // the player at rest: the cube before the next move, with its arrow; after the end, back at the start
+    const k = cur.i < cur.moves.length ? cur.i : 0;
+    big(cur.states[k], cur.moves[k].mv, 0, true);
   }
   function play(from) {
     if (cur.i !== from || cur.i >= cur.moves.length) {
