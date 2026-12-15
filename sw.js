@@ -1,6 +1,6 @@
 // Keeps everything (the app and Python/OpenCV from the CDN) on the phone, so it opens offline.
 // Bump VERSION whenever the app files change, so phones pick up the new copy.
-const VERSION = "cube-coach-2";
+const VERSION = "cube-coach-3";
 self.addEventListener("install", e => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))

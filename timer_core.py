@@ -8,6 +8,7 @@ AXIS = {"U": 0, "D": 0, "R": 1, "L": 1, "F": 2, "B": 2}
 AVERAGES = (5, 12, 25, 50, 100)
 KINDS = {"normal": "Normal", "compsim": "Comp Sim", "playground": "Playground"}
 KEEP_DELETED = 60 * 86400  # how long a delete is remembered, so the other device hears about it
+MAIN, MAIN_NAME = "main", "Main session"  # every device starts in this same session, so they never split
 
 
 def scramble(rng=random, n=25):
@@ -257,7 +258,8 @@ class Store:
                 self.data = json.load(f)
         except (OSError, ValueError):
             self.data = {"v": 1, "current": None, "sessions": {}, "solves": {}}
-        self.ensure()
+        if self.ensure():
+            self.save()
 
     # -- reading
     def sessions(self):
@@ -279,14 +281,32 @@ class Store:
 
     # -- changing
     def ensure(self):
+        """Keep the times tidy: one shared Main session (older copies made one per device: their solves move
+        into it), at least one session, and a current one that exists. True if anything changed."""
+        ses, now, changed = self.data["sessions"], time.time(), False
+        dupes = [k for k, v in ses.items() if k != MAIN and not v.get("deleted") and v["name"] == MAIN_NAME
+                 and v.get("kind", "normal") == "normal"]
+        if dupes:
+            if MAIN not in ses or ses[MAIN].get("deleted"):
+                ses[MAIN] = fresh_session(now=min(ses[k]["created"] for k in dupes))
+            for v in self.data["solves"].values():
+                if v["session"] in dupes:
+                    v.update(session=MAIN, updated=now)
+            for k in dupes:
+                ses[k].update(deleted=True, updated=now)
+                if self.data.get("current") == k:
+                    self.data["current"] = MAIN
+            changed = True
         live = self.sessions()
         if not live:
-            sid = new_id()
-            self.data["sessions"][sid] = fresh_session()
-            live = self.sessions()
-        cur = self.data["sessions"].get(self.data.get("current"))
+            sid = MAIN if MAIN not in ses else new_id()
+            ses[sid] = fresh_session()
+            live, changed = self.sessions(), True
+        cur = ses.get(self.data.get("current"))
         if cur is None or cur.get("deleted"):
             self.data["current"] = live[0][0]
+            changed = True
+        return changed
 
     def save(self):
         self.ensure()
@@ -404,6 +424,18 @@ def _check():
     only = a.data["current"]
     a.delete_session(only)
     assert len(a.sessions()) == 1 and a.data["current"] != only and a.solves() == []
+    old = {"v": 1, "current": "x1", "sessions": {"x1": fresh_session(now=100), "x2": fresh_session(now=200)},
+           "solves": {"a": {"session": "x1", "ms": 1000, "penalty": "", "scramble": "", "date": 1, "comment": "",
+                            "updated": 1, "deleted": False},
+                      "b": {"session": "x2", "ms": 2000, "penalty": "", "scramble": "", "date": 2, "comment": "",
+                            "updated": 2, "deleted": False}}}
+    with open(os.path.join(d, "old.json"), "w") as f:
+        json.dump(old, f)
+    c = Store(os.path.join(d, "old.json"))
+    assert [k for k, _ in c.sessions()] == [MAIN] and c.data["current"] == MAIN
+    assert sorted(v["ms"] for v in c.solves()) == [1000, 2000]
+    fresh = Store(os.path.join(d, "new.json"))
+    assert [k for k, _ in fresh.sessions()] == [MAIN]  # a new device joins the same session
     data = {"sessions": {"s": dict(fresh_session(), deleted=True, updated=0)}, "solves": {}}
     prune(data)
     assert data["sessions"] == {}

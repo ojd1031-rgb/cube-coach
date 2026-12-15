@@ -114,6 +114,10 @@ def click(x, y):
     if practice.tab != "Coach":
         practice.click(x, y)
         return
+    near = app.hit_test(screen.buttons, x, y, app.SLOP)  # a near miss counts, as on the other tabs
+    if near is not None:
+        bx0, by0, bx1, by1 = screen.buttons[near]
+        x, y = (bx0 + bx1) / 2, (by0 + by1) / 2
     for name, (bx0, by0, bx1, by1) in list(screen.buttons.items()):
         if bx0 <= x <= bx1 and by0 <= y <= by1:
             if name[0] == "apptab":
@@ -163,11 +167,20 @@ def press(x, y, t):
     """A finger goes down. True if the timer takes it (hold to start, or a stop); False for a tap on a button."""
     tm = practice.timer
     if practice.tab != "Timer":
+        name = practice.hit(x, y) if practice.tab != "Coach" else None
+        if name is not None:
+            practice.flash = (name, time.time() + 0.3)
+            practice.rev += 1
         return False
     if tm.state == "running":
         practice.press(t)
         return True
-    if practice.ui["modal"] or practice.ui["detail"] or practice.hit(x, y) is not None:
+    name = practice.hit(x, y)
+    if name is not None:
+        practice.flash = (name, time.time() + 0.3)  # light the button under the finger straight away
+        practice.rev += 1
+        return False
+    if practice.ui["modal"] or practice.ui["detail"]:
         return False
     practice.press(t)
     return True

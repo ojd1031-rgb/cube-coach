@@ -54,15 +54,24 @@ let py, kc = 1, kpx = 1, source = null, playing = null, stream = null, starting 
 
 function status(text, frac) { $("status").textContent = text; if (frac != null) $("bar").firstChild.style.width = (frac * 100) + "%"; }
 
+// the phone's safe area: what the Dynamic Island, rounded corners and home bar leave free
+const probe = document.createElement("div");
+probe.style.cssText = "position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;padding:" +
+  "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+document.body.appendChild(probe);
 function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx), keeping the PC layout's shape
-  kc = Math.min(innerWidth / W, innerHeight / H);
+  const cs = getComputedStyle(probe), inset = n => parseFloat(cs["padding" + n]) || 0;
+  const l = inset("Left"), r = inset("Right"), t = inset("Top"), b = inset("Bottom");
+  const aw = innerWidth - l - r, ah = innerHeight - t - b;
+  kc = Math.min(aw / W, ah / H);
   kpx = Math.min(1, Math.round(kc * devicePixelRatio * 100) / 100);
   Object.assign(stage.style, { width: W * kc + "px", height: H * kc + "px",
-    left: (innerWidth - W * kc) / 2 + "px", top: (innerHeight - H * kc) / 2 + "px" });
+    left: l + (aw - W * kc) / 2 + "px", top: t + (ah - H * kc) / 2 + "px" });
   Object.assign(cam.style, { left: CAM[0] * kc + "px", top: CAM[1] * kc + "px", width: (CAM[2] - CAM[0]) * kc + "px",
     height: (CAM[3] - CAM[1]) * kc + "px", borderRadius: 26 * kc + "px" });
 }
 addEventListener("resize", fit);
+addEventListener("orientationchange", () => setTimeout(fit, 300));  // the safe area settles a moment after turning
 
 async function startCamera() {
   if (test) {
@@ -112,7 +121,7 @@ function effects(list) {
     } else if (ef[0] === "copy") navigator.clipboard?.writeText(ef[1]).catch(() => {});
     else if (ef[0] === "beep") beep(ef[1]);
     else if (ef[0] === "sync") syncDue = Date.now();
-    else if (ef[0] === "sync_soon" && !syncDue) syncDue = Date.now() + 10000;
+    else if (ef[0] === "sync_soon") syncDue = Date.now();  // right after every solve
   }
 }
 

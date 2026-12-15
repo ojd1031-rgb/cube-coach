@@ -1272,6 +1272,33 @@ LIVE = ("holding", "ready", "inspect", "inspect_hold", "running")
 GRID = (40, 150, W - 40, 812)  # the scrolling part of the Times tab
 
 
+SLOP = 28  # on the phone a tap this close to a button (layout units, about 12 px) still counts as that button
+BAR_PHONE = (500, 816, 1300, 900)  # bigger there: a fingertip is about 100 layout units
+
+
+def hit_test(buttons, x, y, slop=0):
+    """Which button (x, y) is on; with slop, the nearest one within that distance (insertion order breaks ties)."""
+    best, bd = None, None
+    for name, (x0, y0, x1, y1) in list(buttons.items()):
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            return name
+        if slop:
+            dist = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1))
+            if dist <= slop and (bd is None or dist < bd):
+                best, bd = name, dist
+    return best
+
+
+def steady_text(width, put, cx, s):
+    """Lay out s with every digit in the same width cell, so a running time doesn't wiggle as it counts."""
+    dw = max(width(c) for c in "0123456789")
+    ws = [dw if c.isdigit() else width(c) for c in s]
+    x = cx - sum(ws) / 2
+    for c, w in zip(s, ws):
+        put(x + w / 2, c)
+        x += w
+
+
 def draw_tabbar(p, active, box=BAR, size=17):
     x0, y0, x1, y1 = box
     p.box(box, (y1 - y0) / 2, CARD)
@@ -1352,6 +1379,7 @@ class Practice:
                    "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0}
         self.sync_msg = "Not set up yet." if not settings.get("sync_key") else "Waiting to sync..."
         self.key, self.base, self.rev = None, None, 0
+        self.flash = None  # (button, until): the button just pressed, lit briefly
         self._stats = (None, None)
         self.apply_settings()
 
@@ -1469,10 +1497,11 @@ class Practice:
         self.rev += 1
 
     def hit(self, x, y):
-        for name, (x0, y0, x1, y1) in list(self.buttons.items()):
-            if x0 <= x <= x1 and y0 <= y <= y1:
-                return name
-        return None
+        return hit_test(self.buttons, x, y, SLOP if self.phone else 0)
+
+    def tap_h(self):
+        """Button height: taller on the phone, where the whole layout is shrunk to fit the screen."""
+        return 56 if self.phone else 40
 
     def click(self, x, y):
         name = self.hit(x, y)
@@ -1490,6 +1519,7 @@ class Practice:
     def act(self, name):
         u, st = self.ui, self.store
         self.rev += 1
+        self.flash = (name, time.time() + 0.15)
         if name is None:
             return
         if isinstance(name, tuple) and name[0] == "apptab":
@@ -1683,7 +1713,8 @@ class Practice:
             self.key, self.buttons = None, {}
             return self.draw_live(k, t)
         note = self.note if time.time() - self.note_t < 3 else ""
-        key = (self.tab, self.store.rev, self.rev, k, note)
+        fl = self.flash if self.flash and time.time() < self.flash[1] else None
+        key = (self.tab, self.store.rev, self.rev, k, note, fl)
         if key == self.key:
             return self.base
         self.key = key
@@ -1697,7 +1728,7 @@ class Practice:
             self.draw_stats(p, b)
         else:
             self.draw_sessions(p, b, note)
-        b.update(draw_tabbar(p, self.tab))
+        b.update(draw_tabbar(p, self.tab, BAR_PHONE, 21) if self.phone else draw_tabbar(p, self.tab))
         im = p.done()
         if self.tab == "Times" and getattr(self, "_grid", None) is not None:
             g, top = self._grid
@@ -1707,6 +1738,11 @@ class Practice:
             im, b = self.draw_detail(im, k)
         elif self.ui["modal"]:
             im, b = self.draw_modal(im, k)
+        if fl and fl[0] in b:  # the button just pressed lights up for a moment
+            im = im.copy()
+            x0, y0, x1, y1 = b[fl[0]]
+            ImageDraw.Draw(im, "RGBA").rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k],
+                                                         round(min(22, (y1 - y0) / 2) * k), fill=(255, 255, 255, 46))
         self.base, self.buttons = im, b
         return im
 
@@ -1726,7 +1762,9 @@ class Practice:
             col = TEXT
         else:
             text, col = "0.00", GOOD if ph == "ready" else RED
-        d.text((W / 2 * k, 430 * k), text, font=font(max(8, round(230 * k)), "black"), fill=col, anchor="mm")
+        f = font(max(8, round(230 * k)), "black")
+        steady_text(lambda c: d.textlength(c, font=f),
+                    lambda x, c: d.text((x, 410 * k), c, font=f, fill=col, anchor="mm"), W / 2 * k, text)
         if inspecting and ph not in ("ready",):
             hint = ("Hold your finger down" if self.phone else "Hold space") + " to get ready, let go to start"
             d.text((W / 2 * k, 600 * k), hint, font=font(max(6, round(18 * k)), "semi"), fill=FAINT, anchor="mm")
@@ -1736,9 +1774,9 @@ class Practice:
         st, sess = self.store, self.store.session()
         label = f"3x3  ·  {sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
         w = p.width(label, 18, "bold") + 48
-        p.box((24, 24, 24 + w, 70), 23, CARD)
-        p.text((48, 47), label, 18, "bold", TEXT, "lm")
-        b["session"] = (24, 24, 24 + w, 70)
+        p.box((40, 32, 40 + w, 80), 24, CARD)
+        p.text((64, 56), label, 18, "bold", TEXT, "lm")
+        b["session"] = (40, 32, 40 + w, 80)
         lines = wrap(p, self.scr, 34, "semi", 1250)
         for i, line in enumerate(lines):
             p.text((W / 2, 120 + i * 48), line, 34, "semi", TEXT, "mm")
@@ -1749,20 +1787,22 @@ class Practice:
         last = self.get(self.last_id) if self.last_id else None
         if last and last["session"] != self.store.data["current"]:
             last = None
-        p.text((W / 2, 410), tc.fmt_solve(last) if last else "0.00", 230, "black", TEXT, "mm")
+        steady_text(lambda c: p.width(c, 230, "black"), lambda x, c: p.text((x, 410), c, 230, "black", TEXT, "mm"),
+                    W / 2, tc.fmt_solve(last) if last else "0.00")
         if last:
+            bh = 64 if self.phone else 50
             x = W / 2 - 222
             for name, lbl, on in (("+2", "+2", last.get("penalty") == "+2"), ("dnf", "DNF", last.get("penalty") == "DNF"),
                                   ("del", "Delete", False)):
-                p.box((x, 540, x + 140, 590), 25, ACCENT if on else CARD2)
-                p.text((x + 70, 565), lbl, 19, "bold", BG if on else TEXT, "mm")
-                b[name] = (x, 540, x + 140, 590)
+                p.box((x, 540, x + 140, 540 + bh), bh / 2, ACCENT if on else CARD2)
+                p.text((x + 70, 540 + bh / 2), lbl, 19 if not self.phone else 22, "bold", BG if on else TEXT, "mm")
+                b[name] = (x, 540, x + 140, 540 + bh)
                 x += 152
         hint = note or ("Hold your finger on the screen until it turns green, let go to start" if self.phone
                         else "Hold space until it turns green, let go to start")
-        p.text((W / 2, 625), hint, 17, "semi", TEXT if note else FAINT, "mm")
-        p.box((24, 600, 300, 812), 22, CARD)
-        draw_net(p, self.scr, 42, 622)
+        p.text((W / 2, 640 if self.phone else 625), hint, 17, "semi", TEXT if note else FAINT, "mm")
+        p.box((40, 600, 316, 812), 22, CARD)
+        draw_net(p, self.scr, 64, 623)
         s, solves = self.stats(), self.solves()
         if sess["kind"] == "compsim":
             rs = tc.rounds(solves)
@@ -1777,12 +1817,12 @@ class Practice:
         else:
             rows = [("ao5", tc.fmt(s[5][0])), ("ao12", tc.fmt(s[12][0])), ("ao100", tc.fmt(s[100][0])),
                     ("mean", tc.fmt(s["mean"])), ("solves", str(s["count"]))]
-        p.box((W - 344, 600, W - 24, 812), 22, CARD)
+        p.box((W - 360, 600, W - 40, 812), 22, CARD)
         for i, (a, v) in enumerate(rows):
             y = 632 + i * 36
-            p.text((W - 316, y), a, 19, "semi", MUTED, "lm")
-            p.text((W - 52, y), v, 21, "bold", TEXT, "rm")
-        b["stats"] = (W - 344, 600, W - 24, 812)
+            p.text((W - 332, y), a, 19, "semi", MUTED, "lm")
+            p.text((W - 68, y), v, 21, "bold", TEXT, "rm")
+        b["stats"] = (W - 360, 600, W - 40, 812)
 
     def filtered(self):
         u = self.ui
@@ -1811,16 +1851,17 @@ class Practice:
         p.text((40, 52), "Times", 34, "black", TEXT, "lm")
         p.text((40 + p.width("Times", 34, "black") + 22, 54),
                note or f"{sess['name']}  ·  {len(self.solves())} solves", 18, "semi", TEXT if note else MUTED, "lm")
+        ch_ = 50 if self.phone else 40
         if u["select"] is None:
-            bb, x = segmented(p, 40, 92, SORTS, u["sort"], key="sort")
+            bb, x = segmented(p, 40, 92, SORTS, u["sort"], key="sort", h=ch_)
             b.update(bb)
-            bb, x = segmented(p, x + 20, 92, FILTERS, u["filter"], key="filter")
+            bb, x = segmented(p, x + 20, 92, FILTERS, u["filter"], key="filter", h=ch_)
             b.update(bb)
             label = f'Notes with "{u["search"]}"' if u["search"] else "Search notes"
-            x = button(p, b, "search", x + 20, 92, label, fill=CARD)
+            x = button(p, b, "search", x + 20, 92, label, fill=CARD, h=ch_)
             if u["search"]:
-                button(p, b, "clearsearch", x + 8, 92, "Clear", fill=CARD)
-            button(p, b, "select", W - 40 - 110, 92, "Select", fill=CARD, w=110)
+                button(p, b, "clearsearch", x + 8, 92, "Clear", fill=CARD, h=ch_)
+            button(p, b, "select", W - 40 - 110, 92, "Select", fill=CARD, w=110, h=ch_)
         else:
             n = len(u["select"])
             p.text((40, 112), f"{n} selected" if n else "Tap times to select them", 19, "bold", TEXT, "lm")
@@ -1830,9 +1871,9 @@ class Practice:
                 w = p.width(lbl, 15, "bold") + 36
                 x -= w
                 if n:
-                    button(p, b, ("bulk", name), x, 92, lbl, fill=CARD2 if name != "delete" else RED, w=w)
+                    button(p, b, ("bulk", name), x, 92, lbl, fill=CARD2 if name != "delete" else RED, w=w, h=ch_)
                 x -= 10
-            button(p, b, "select", x - 100, 92, "Done", fill=ACCENT, fg=BG, w=100)
+            button(p, b, "select", x - 100, 92, "Done", fill=ACCENT, fg=BG, w=100, h=ch_)
         gw, gh = GRID[2] - GRID[0], GRID[3] - GRID[1]
         cols, gap, ch = 10, 12, 84
         cw = (gw - 4 - gap * (cols - 1)) / cols  # 2 px spare each side so the outer cards' edges show
@@ -1988,10 +2029,11 @@ class Practice:
         x = 40 + p.width("Sessions", 34, "black") + 22
         if note:
             p.text((x, 54), note, 18, "semi", TEXT, "lm")
-        button(p, b, "newsession", 1150 - 190, 32, "+  New session", fill=ACCENT, fg=BG, w=190)
+        button(p, b, "newsession", 1150 - 200, 52 - self.tap_h() / 2, "+  New session", fill=ACCENT, fg=BG, w=200,
+               h=self.tap_h())
         # session cards, two to a row
         live = st.sessions()
-        cw, chh, gap, top = 545, 150, 20, 92
+        cw, chh, gap, top = 545, 170 if self.phone else 150, 20, 92
         view = 812 - top
         rows = math.ceil(len(live) / 2)
         u["smax"] = max(0, rows * (chh + gap) - view)
@@ -2016,10 +2058,11 @@ class Practice:
             confirm = u["confirm"] == sid
             for name, lbl in ((("sdel", sid), "Tap again to delete" if confirm else "Delete"),
                               (("rename", sid), "Rename"), (("pin", sid), "Unpin" if s.get("pinned") else "Pin")):
-                w = p.width(lbl, 13, "bold") + 28
+                w = p.width(lbl, 15 if self.phone else 13, "bold") + 32
                 bx -= w
                 fill = RED if name[0] == "sdel" and confirm else CARD2
-                button(p, b, name, bx, y0 + 112 - 6, lbl, size=13, h=32, fill=fill, w=w)
+                ph = 46 if self.phone else 32
+                button(p, b, name, bx, y0 + chh - 14 - ph, lbl, size=15 if self.phone else 13, h=ph, fill=fill, w=w)
                 bx -= 8
             b[("use", sid)] = (x0, y0, x0 + cw, y0 + chh)
         if u["smax"]:
@@ -2030,28 +2073,29 @@ class Practice:
         p.text((sx + 28, 130), "Settings", 24, "black", TEXT, "lm")
         p.text((sx + 28, 188), "Hold time", 17, "bold", TEXT, "lm")
         hold = int(self.settings.get("hold", 300))
-        button(p, b, "hold-", W - 40 - 28 - 190, 168, "-", size=20, w=50)
-        p.text((W - 40 - 28 - 95, 188), f"{hold / 1000:.1f} s", 17, "bold", TEXT, "mm")
-        button(p, b, "hold+", W - 40 - 28 - 50, 168, "+", size=20, w=50)
+        bh = 48 if self.phone else 40
+        button(p, b, "hold-", W - 40 - 28 - 196, 188 - bh / 2, "\u2212", size=22, w=56, h=bh)
+        p.text((W - 40 - 28 - 98, 188), f"{hold / 1000:.1f} s", 17, "bold", TEXT, "mm")
+        button(p, b, "hold+", W - 40 - 28 - 56, 188 - bh / 2, "+", size=22, w=56, h=bh)
         p.text((sx + 28, 248), "Inspection (15 s)", 17, "bold", TEXT, "lm")
-        bb, _ = segmented(p, W - 40 - 28 - 160, 228, ("Off", "On"), "On" if self.settings.get("inspection") else "Off",
-                          w=80, key="insp")
+        bb, _ = segmented(p, W - 40 - 28 - 160, 248 - bh / 2, ("Off", "On"),
+                          "On" if self.settings.get("inspection") else "Off", w=80, key="insp", h=bh)
         b.update(bb)
         p.text((sx + 28, 308), "While solving show", 17, "bold", TEXT, "lm")
-        bb, _ = segmented(p, W - 40 - 28 - 270, 288, SHOWS, self.settings.get("show", "0.01"), w=90, key="show",
-                          size=14)
+        bb, _ = segmented(p, W - 40 - 28 - 270, 308 - bh / 2, SHOWS, self.settings.get("show", "0.01"), w=90,
+                          key="show", size=14, h=bh)
         b.update(bb)
         p.line([(sx + 28, 352), (W - 68, 352)], LINE, 1.5)
         p.text((sx + 28, 388), "Sync", 22, "black", TEXT, "lm")
-        p.text((sx + 28, 420), "Keeps your PC and phone times the same, through", 15, "semi", MUTED, "lm")
-        p.text((sx + 28, 442), "your GitHub account. Needs internet to sync.", 15, "semi", MUTED, "lm")
+        p.text((sx + 28, 420), "Your PC and phone sync after every solve, through", 15, "semi", MUTED, "lm")
+        p.text((sx + 28, 442), "your GitHub account. Offline solves go up later.", 15, "semi", MUTED, "lm")
         has = bool(self.settings.get("sync_key"))
         p.text((sx + 28, 484), "Key:  " + ("saved on this device" if has else "not added yet"), 16, "bold",
                GOOD if has else WARN, "lm")
         for i, line in enumerate(wrap(p, self.sync_msg, 16, "semi", W - 68 - sx - 28)[:3]):
             p.text((sx + 28, 516 + i * 24), line, 16, "semi", TEXT, "lm")
-        x = button(p, b, "key", sx + 28, 600, "Change key" if has else "Add sync key", fill=CARD2)
-        button(p, b, "syncnow", x + 12, 600, "Sync now", fill=ACCENT if has else CARD2, fg=BG if has else TEXT)
+        button(p, b, "key", sx + 28, 600, "Change key" if has else "Add sync key", fill=CARD2 if has else ACCENT,
+               fg=TEXT if has else BG, h=self.tap_h())
         keys = ("Keys: space start/stop, N new scramble, 2 = +2, Shift+D = DNF, Ctrl+Z delete, 1-5 tabs"
                 if not self.phone else "Swipe on the timer: left deletes, right new scramble, down +2 / DNF")
         for i, line in enumerate(wrap(p, keys, 14, "semi", W - 68 - sx - 28)):
@@ -2264,14 +2308,15 @@ class Screen:
             f = font(f.size - 1, "bold")
         d.text((CAM_BOX[0] + 4, 52), msg, font=f, fill=GOOD if answered else TEXT, anchor="lm")
         # the app's tabs, small, between the message and the side dots
-        tx0, tx1, ty0, ty1 = 640, 1020, 30, 72
+        tx0, tx1, ty0, ty1 = (630, 1030, 22, 78) if coach.practice.phone else (640, 1020, 30, 72)
         d.rounded_rectangle([tx0, ty0, tx1, ty1], 21, fill=CARD)
         tw = (tx1 - tx0) / len(APP_TABS)
         for i, name in enumerate(APP_TABS):
             bx = tx0 + tw * i
             if name == "Coach":
                 d.rounded_rectangle([bx + 4, ty0 + 4, bx + tw - 4, ty1 - 4], 17, fill=ACCENT)
-            d.text((bx + tw / 2, (ty0 + ty1) / 2), name, font=font(14, "bold"), fill=BG if name == "Coach" else MUTED,
+            d.text((bx + tw / 2, (ty0 + ty1) / 2), name, font=font(16 if coach.practice.phone else 14, "bold"),
+                   fill=BG if name == "Coach" else MUTED,
                    anchor="mm")
             self.buttons[("apptab", name)] = (bx, ty0, bx + tw, ty1)
         if coach.mode == "full":
@@ -2633,8 +2678,8 @@ def main():
                 threading.Thread(target=winsound.Beep, args=(880 if ef[1] == 8 else 1175, 180), daemon=True).start()
             elif ef[0] == "sync":
                 sync_state["due"] = time.time()
-            elif ef[0] == "sync_soon" and not sync_state["due"]:
-                sync_state["due"] = time.time() + 10  # a few solves in a row go up together
+            elif ef[0] == "sync_soon":
+                sync_state["due"] = time.time()  # right after every solve (it waits while the timer is live)
         seen[2] = 0.0
 
     def sync_tick():
