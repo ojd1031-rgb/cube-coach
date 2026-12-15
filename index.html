@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cube Coach">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Cube Coach</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f172a; overflow: hidden; touch-action: none;
+               -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  #stage { position: absolute; transform-origin: 0 0; }
+  #cam { position: absolute; object-fit: cover; transform: scaleX(-1); background: #1b2336; }
+  #ui { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #clip { position: absolute; border: 0; display: none; background: #0f172a; }
+  #msg { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+         gap: 14px; color: #b6c2d4; font: 600 17px system-ui, sans-serif; text-align: center; padding: 24px;
+         background: #0f172a; }
+  #msg b { color: #f8fafc; font-size: 28px; font-weight: 800; }
+  #bar { width: 220px; height: 6px; border-radius: 3px; background: #2a3449; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #8e9afb; transition: width .3s; }
+  #turn { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column;
+          gap: 10px; background: #0f172a; color: #f8fafc; font: 800 24px system-ui, sans-serif; text-align: center; }
+  #turn span { color: #b6c2d4; font: 600 16px system-ui, sans-serif; }
+  @media (orientation: portrait) { #turn { display: flex; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="ui"></canvas>
+  <iframe id="clip" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+</div>
+<div id="msg"><b>Cube Coach</b><span id="status">Loading…</span><div id="bar"><i></i></div>
+  <span style="font-size:13px;color:#94a3b8">The first start downloads about 30 MB. After that it opens fast, even offline.</span></div>
+<div id="turn">Turn your phone sideways<span>Cube Coach is laid out like the PC app: wide.</span></div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+const W = 1800, H = 906, CAM = [24, 80, 1376, 840];
+const FILES = ["cfop.py", "vision.py", "coach_app.py", "web_main.py", "algs.json", "sheet.json", "puzzles.json",
+               "zbll.json", "fonts/PlusJakartaSans-Regular.ttf", "fonts/PlusJakartaSans-SemiBold.ttf",
+               "fonts/PlusJakartaSans-Bold.ttf", "fonts/PlusJakartaSans-ExtraBold.ttf"];
+const SAVED = ["settings.json", "vault.json"];  // kept on the phone between visits
+const $ = id => document.getElementById(id);
+const stage = $("stage"), cam = $("cam"), ui = $("ui"), clipFrame = $("clip"), ctx = ui.getContext("2d");
+const grab = document.createElement("canvas"), gctx = grab.getContext("2d", { willReadFrequently: true });
+const test = new URLSearchParams(location.search).get("test");  // ?test=picture.jpg: use a still picture as the camera
+let py, kc = 1, kpx = 1, source = null, playing = null;
+
+function status(text, frac) { $("status").textContent = text; if (frac != null) $("bar").firstChild.style.width = (frac * 100) + "%"; }
+
+function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx), keeping the PC layout's shape
+  kc = Math.min(innerWidth / W, innerHeight / H);
+  kpx = Math.min(1, Math.round(kc * devicePixelRatio * 100) / 100);
+  Object.assign(stage.style, { width: W * kc + "px", height: H * kc + "px",
+    left: (innerWidth - W * kc) / 2 + "px", top: (innerHeight - H * kc) / 2 + "px" });
+  Object.assign(cam.style, { left: CAM[0] * kc + "px", top: CAM[1] * kc + "px", width: (CAM[2] - CAM[0]) * kc + "px",
+    height: (CAM[3] - CAM[1]) * kc + "px", borderRadius: 26 * kc + "px" });
+}
+addEventListener("resize", fit);
+
+async function startCamera() {
+  if (test) {
+    const img = new Image(); img.src = test; await img.decode();
+    source = { el: img, w: img.naturalWidth, h: img.naturalHeight };
+    cam.poster = test;
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } } });
+    cam.srcObject = stream;
+    await cam.play();
+    source = { el: cam };
+  } catch (e) {
+    status("No camera: " + e.message);
+  }
+}
+
+function frame() {  // the newest camera picture, at most 1280 wide (what the PC webcam gives)
+  if (!source) return null;
+  const vw = source.w || cam.videoWidth, vh = source.h || cam.videoHeight;
+  if (!vw || !vh) return null;
+  const s = Math.min(1, 1280 / Math.max(vw, vh));
+  const w = Math.round(vw * s), h = Math.round(vh * s);
+  if (grab.width !== w || grab.height !== h) { grab.width = w; grab.height = h; }
+  gctx.drawImage(source.el, 0, 0, w, h);
+  return { data: gctx.getImageData(0, 0, w, h).data, w, h };
+}
+
+function save() {  // copy settings and the vault out of Python's files into the phone's storage
+  for (const name of SAVED) {
+    try { localStorage.setItem("cc:" + name, py.FS.readFile(name, { encoding: "utf8" })); } catch (e) {}
+  }
+}
+
+function showClip(clip) {
+  const key = clip ? clip.get("id") + ":" + clip.get("start") : null;
+  if (clip) {
+    const b = clip.get("box").toJs();
+    Object.assign(clipFrame.style, { display: "block", left: b[0] * kc + "px", top: b[1] * kc + "px",
+      width: (b[2] - b[0]) * kc + "px", height: (b[3] - b[1]) * kc + "px", borderRadius: 14 * kc + "px" });
+  } else clipFrame.style.display = "none";
+  if (key !== playing) {
+    clipFrame.src = clip ? `https://www.youtube-nocookie.com/embed/${clip.get("id")}?start=${clip.get("start")}` +
+      "&autoplay=1&playsinline=1&rel=0&modestbranding=1" : "about:blank";
+    playing = key;
+  }
+}
+
+let last = "";
+async function loop() {
+  const step = py.globals.get("step");
+  for (;;) {
+    const f = frame();
+    let r;
+    try {
+      r = step(f ? f.data : null, f ? f.w : 0, f ? f.h : 0, kpx);
+    } catch (e) {
+      console.error(e); status("Something went wrong: " + e.message); $("msg").style.display = "flex"; return;
+    }
+    const w = r.get("w"), h = r.get("h"), img = r.get("img");
+    const buf = img.getBuffer("u8clamped");
+    if (ui.width !== w || ui.height !== h) { ui.width = w; ui.height = h; }
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(buf.data), w, h), 0, 0);
+    buf.release(); img.destroy();
+    const clip = r.get("clip"); showClip(clip); if (clip) clip.destroy();
+    cam.style.visibility = r.get("camera") ? "visible" : "hidden";
+    r.destroy();
+    const files = SAVED.map(n => { try { return py.FS.readFile(n, { encoding: "utf8" }); } catch (e) { return ""; } }).join("\n");
+    if (files !== last) { last = files; save(); }
+    await new Promise(res => setTimeout(res, f ? 0 : 60));
+  }
+}
+
+// taps and drags, in layout units
+let down = null;
+ui.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, last: e.clientY, moved: false, acc: 0 }; });
+ui.addEventListener("pointermove", e => {
+  if (!down || !py) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) down.moved = true;
+  if (!down.moved) return;
+  down.acc += (e.clientY - down.last) / kc; down.last = e.clientY;
+  if (py.globals.get("drag")(down.acc)) down.acc = 0;
+});
+ui.addEventListener("pointerup", e => {
+  if (!down || !py) return;
+  if (!down.moved) {
+    const rect = ui.getBoundingClientRect();
+    const got = py.globals.get("click")((e.clientX - rect.left) / kc, (e.clientY - rect.top) / kc);
+    if (got === "full") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+  }
+  down = null;
+});
+
+// the phone's back gesture closes the sheet, a clip or the puzzles first, like Esc on the PC
+history.pushState(null, "", location.href);
+addEventListener("popstate", () => { if (py && py.globals.get("back")()) history.pushState(null, "", location.href); else history.back(); });
+
+async function main() {
+  fit();
+  if ("serviceWorker" in navigator && !test) navigator.serviceWorker.register("sw.js");
+  status("Starting Python…", 0.05);
+  py = await loadPyodide();
+  status("Loading the cube reader (OpenCV)…", 0.25);
+  await py.loadPackage(["numpy", "opencv-python", "pillow"]);
+  status("Loading algorithms…", 0.8);
+  py.FS.mkdirTree("/app/fonts");
+  await Promise.all(FILES.map(async name => {
+    const r = await fetch(name);
+    if (!r.ok) throw new Error("missing " + name);
+    py.FS.writeFile("/app/" + name, new Uint8Array(await r.arrayBuffer()));
+  }));
+  for (const name of SAVED) {  // what this phone saved last time, or what came over from the PC
+    let text = localStorage.getItem("cc:" + name);
+    if (text == null) { const r = await fetch("start-" + name); text = r.ok ? await r.text() : null; }
+    if (text != null) py.FS.writeFile("/app/" + name, text);
+  }
+  py.FS.chdir("/app");
+  await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
+  status("Opening the camera…", 0.95);
+  await startCamera();
+  $("msg").style.display = "none";
+  loop();
+}
+main().catch(e => { console.error(e); status("Couldn't start: " + e.message); });
+</script>
+</body>
+</html>

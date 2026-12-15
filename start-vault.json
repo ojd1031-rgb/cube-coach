@@ -1,0 +1,35 @@
+[
+ {
+  "id": "OLL 25",
+  "set": "OLL",
+  "name": "Bowtie",
+  "alg": "F' (r U R' U') r' F R",
+  "auf": "",
+  "top": [
+   false,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false
+  ],
+  "sides": [
+   false,
+   false,
+   true,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   true,
+   false,
+   false
+  ],
+  "saved": "Dec 08"
+ }
+]

@@ -1,0 +1,2780 @@
+{
+"2-Look OLL|Creating Cross|Creating Cross": [
+{
+"scramble": "B L U L' U' B' U2 R U R' U' R U' R' U2",
+"case": "L shape",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "B L U L' U' B' L' U' L U R U' R' U R U2 R'",
+"case": "L shape",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "F U R U' R' F' R U R' U'",
+"case": "Line",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U' R' F' U2 L' U L U L' U' L U' R U' R' U' R U' R' U",
+"case": "Line",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "B L U L' U' B' F U R U' R' F' R U R' U2 R U' R' U",
+"case": "Dot",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "B L U L' U' B' F U R U' R' F' U2 L' U' L U R U R' U'",
+"case": "Dot",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+}
+],
+"2-Look OLL|Finish OLL|Finish OLL": [
+{
+"scramble": "R U2 R' U' R U' R' U' R U R' U'",
+"case": "Sune",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U' R' U L' U' L U R U R' U2 R U' R' U",
+"case": "Sune",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R U R' U R U2 R' U' R U' R' U' R U R' U",
+"case": "Anti-Sune",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U R U2 R' L' U' L U2 L' U L U' R U R' U'",
+"case": "Anti-Sune",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F R' F' L F R F' L' R U' R' U' R U R' U",
+"case": "T",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' L F R F' L' U2 L' U' L U R U R' U' R U' R' U2",
+"case": "T",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F' L F R F' L' F U R U' R' U' R U R' U",
+"case": "Bowtie",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F' L F R F' L' F L' U L U L' U L U' R U R' U2 R U' R' U",
+"case": "Bowtie",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' U2 R2 U R2 U R2 U2 R' U' R U' R' U' R U R' U",
+"case": "Pi",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U2 R2 U R2 U R2 U2 R' L' U L U L' U' L U' R U R' U'",
+"case": "Pi",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R D R' U2 R D' R2 U2 R U' R' U R U2 R'",
+"case": "Headlights",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R D R' U2 R D' R2 U' L' U' L U R U R' U2 R U' R' U",
+"case": "Headlights",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U R' U' R U' R' U R U R' U'",
+"case": "H",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U R' U' R U' R' U' L' U L U' L' U2 L R U' R' U' R U R' U",
+"case": "H",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"2-Look PLL|Solving Corners|Solving Corners": [
+{
+"scramble": "F R U' R' U R U R2 F' R",
+"case": "Headlights",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F R U' R' U R U R2 F' R U R U' R' U2 L' U' L U2 L' U L U' R U' R' U' R U R' U",
+"case": "Headlights",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U' R' F R U' R' U R U R' F' U' R U' R' U' R U R' U",
+"case": "No headlights",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U' R' F R U' R' U R U R' F' U2 L' U L U L' U L U' R U R' U' R U' R' U2",
+"case": "No headlights",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"2-Look PLL|Finish PLL|Finish PLL": [
+{
+"scramble": "R' U R' U' R' U' R' U R U R2 U' R U R' U' R U' R' U2",
+"case": "Ua Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U R' U' R' U' R' U R U R2 U2 L' U L U L' U L U' R U' R' U' R U' R' U",
+"case": "Ua Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R2 U' R' U' R U R U R U' R U R U' R' U R U2 R'",
+"case": "Ub Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 U' R' U' R U R U R U' R L' U' L U R U R' U2 R U' R' U",
+"case": "Ub Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "U' R2 L2 D2 R L' F R2 L2 B R2 L2 F R L' U2 R U R' U' R U' R' U2",
+"case": "Z Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "U' R2 L2 D2 R L' F R2 L2 B R2 L2 F R L' U' L' U L U' L' U2 L R U' R' U' R U' R' U",
+"case": "Z Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R2 L2 D R2 L2 U2 R2 L2 D R2 L2 U' R U' R' U' R U R' U",
+"case": "H Perm",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 L2 D R2 L2 U2 R2 L2 D R2 L2 U L' U' L U R U R' U'",
+"case": "H Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+}
+],
+"F2L|Most common  \u00b7  1 in 37.3|Easy Inserts": [
+{
+"scramble": "R U' R'",
+"case": "F2L 3"
+},
+{
+"scramble": "L' U L",
+"case": "F2L 4"
+},
+{
+"scramble": "R U R' U'",
+"case": "F2L 1"
+},
+{
+"scramble": "L' U' L U",
+"case": "F2L 2"
+}
+],
+"F2L|Most common  \u00b7  1 in 37.3|Corner in Slot": [
+{
+"scramble": "R U R' U' R U R'",
+"case": "F2L 17"
+},
+{
+"scramble": "L' U' L U L' U' L",
+"case": "F2L 18"
+},
+{
+"scramble": "R U' R' U R U' R'",
+"case": "F2L 19"
+},
+{
+"scramble": "L' U L U' L' U L",
+"case": "F2L 20"
+},
+{
+"scramble": "R U' R' F R' F' R U",
+"case": "F2L 15"
+},
+{
+"scramble": "L' U L F' L F L' U'",
+"case": "F2L 16"
+}
+],
+"F2L|Most common  \u00b7  1 in 37.3|Connected Pairs": [
+{
+"scramble": "R U' R' U R U2 R'",
+"case": "F2L 33"
+},
+{
+"scramble": "L' U L U' L' U2 L",
+"case": "F2L 34"
+},
+{
+"scramble": "R U' R' U' R U R' U",
+"case": "F2L 29"
+},
+{
+"scramble": "L' U L U L' U' L U'",
+"case": "F2L 30"
+},
+{
+"scramble": "R U R' U2 R U R' U' R U R'",
+"case": "F2L 27"
+},
+{
+"scramble": "L' U' L U2 L' U' L U L' U' L",
+"case": "F2L 28"
+},
+{
+"scramble": "R U R' U' R U R' U2 R U' R'",
+"case": "F2L 31"
+},
+{
+"scramble": "L' U' L U L' U' L U2 L' U L",
+"case": "F2L 32"
+},
+{
+"scramble": "L' U' L U L' U' L U' L' U' L U",
+"case": "F2L 35"
+},
+{
+"scramble": "R U R' U' R U R' U R U R' U'",
+"case": "F2L 36"
+}
+],
+"F2L|Most common  \u00b7  1 in 37.3|Disconnected Pairs": [
+{
+"scramble": "R U R' U2 R U' R' U",
+"case": "F2L 5"
+},
+{
+"scramble": "L' U' L U2 L' U L U'",
+"case": "F2L 6"
+},
+{
+"scramble": "R U R' U2 R U2 R' U",
+"case": "F2L 7"
+},
+{
+"scramble": "L' U' L U2 L' U2 L U'",
+"case": "F2L 8"
+},
+{
+"scramble": "R U' R' U' R U' R' U",
+"case": "F2L 9"
+},
+{
+"scramble": "L' U L U L' U L U'",
+"case": "F2L 10"
+},
+{
+"scramble": "R U R' U' R U2 R' U'",
+"case": "F2L 11"
+},
+{
+"scramble": "L' U' L U L' U2 L U",
+"case": "F2L 12"
+},
+{
+"scramble": "R U R' U' R U' R' U2",
+"case": "F2L 13"
+},
+{
+"scramble": "L' U' L U L' U L U2",
+"case": "F2L 14"
+}
+],
+"F2L|Most common  \u00b7  1 in 37.3|Edge in Slot": [
+{
+"scramble": "R U R' F R' F' R U",
+"case": "F2L 22"
+},
+{
+"scramble": "R U R' U2 R U R' U",
+"case": "F2L 23"
+},
+{
+"scramble": "R U' R' U2 R U' R' U'",
+"case": "F2L 24"
+},
+{
+"scramble": "R' F R F' R U' R' U2",
+"case": "F2L 25"
+},
+{
+"scramble": "R U R' U' F' U F U2",
+"case": "F2L 26"
+},
+{
+"scramble": "R U R' U' R U R' U' R U R' U'",
+"case": "F2L 21"
+}
+],
+"F2L|Less common  \u00b7  1 in 149.2|Pieces in Slot": [
+{
+"scramble": "R U R' U2 R U' R' U R U R'",
+"case": "F2L 37"
+},
+{
+"scramble": "R U R' U' R U2 R' U' R U R'",
+"case": "F2L 38"
+},
+{
+"scramble": "R' U R U' B U B' U B U B'",
+"case": "F2L 39"
+},
+{
+"scramble": "R' U2 R U' R' U2 R U' B U B'",
+"case": "F2L 41"
+},
+{
+"scramble": "R' U R U2 B U B' U B U' B'",
+"case": "F2L 40"
+}
+],
+"PLL|Most common  \u00b7  1 in 18|Edges Only": [
+{
+"scramble": "R2 U' R' U' R U R U R U' R U' R U' R' U' R U' R' U",
+"case": "Ub Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 U' R' U' R U R U R U' R L' U' L U L' U L U2 R U R' U2 R U' R' U",
+"case": "Ub Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "U2 R' U' R U' R U R2 U R U' R U' R' U' R U' R' U R U2 R'",
+"case": "Ua Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "U2 R' U' R U' R U R2 U R U' R U' R' L' U L U L' U' L U' R U R' U'",
+"case": "Ua Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"PLL|Most common  \u00b7  1 in 18|Adjacent Swap": [
+{
+"scramble": "F R U' R' U R U R2 F' R U R U' R' U2 R U' R' U R U2 R'",
+"case": "T Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R U' R' U R U R2 F' R U R U' R' U L' U L U L' U' L U' R U' R' U' R U' R' U",
+"case": "T Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F2 L' U' L F2 R' D R' D' R2 U' R U' R' U R U2 R'",
+"case": "Ja Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F2 L' U' L F2 R' D R' D' R2 U L' U L U' L' U2 L R U R' U' R U' R' U2",
+"case": "Ja Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "U R U R2 F' R U R U' R' F R U' R' U2 R U R' U' R U' R' U2",
+"case": "Jb Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "U R U R2 F' R U R U' R' F R U' R' L' U' L U2 L' U L U' R U' R' U' R U' R' U",
+"case": "Jb Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "U R2 F R U R U' R' F' R U2 R' U2 R2 U R' U'",
+"case": "Rb Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "U R2 F R U R U' R' F' R U2 R' U2 R U L' U L U L' U L U' R U R' U2 R U' R' U",
+"case": "Rb Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "U R U2 R D R' U R D' R' U' R' U R U R' U R U R' U2 R U' R' U",
+"case": "Ra Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "U R U2 R D R' U R D' R' U' R' U R U R' U2 L' U' L U L' U L U2 R U R' U' R U' R' U2",
+"case": "Ra Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' U' R U' R' U R U R2 F' R U R U' R' F U R U2 R U R' U'",
+"case": "F Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U' R U' R' U R U R2 F' R U R U' R' F U R U L' U' L U L' U L U2 R U R' U2 R U' R' U",
+"case": "F Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Most common  \u00b7  1 in 18|Diagonal Swap": [
+{
+"scramble": "F R' F' R U R U' R' F R U' R' U R U R' F' U' R U R' U' R U' R' U2",
+"case": "Y Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U' R' F R U' R' U R U R' F' U2 L' U' L U R U R' U'",
+"case": "Y Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R2 D' R2 U R2 D U' R D' R D R' U R U' R U R U R' U' R U' R' U2",
+"case": "V Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 D' R2 U R2 D U' R D' R D R' U R U' R L' U' L U2 L' U L U' R U' R' U' R U R' U",
+"case": "V Perm",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Most common  \u00b7  1 in 18|Corners Only": [
+{
+"scramble": "R2 B2 R F R' B2 R F' R U2 R U' R' U R U2 R'",
+"case": "Aa Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 B2 R F R' B2 R F' R U L' U' L U R U' R' U R U2 R'",
+"case": "Aa Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F R' B2 R F' R' B2 R' U' R' U R U2 R'",
+"case": "Ab Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F R' B2 R F' R' B2 R2 U2 L' U L U' L' U2 L R U' R' U' R U' R' U",
+"case": "Ab Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"PLL|Most common  \u00b7  1 in 18|G Perms": [
+{
+"scramble": "D R' U' R U D' R2 U R' U R U' R U' R2 U' R U R' U2 R U' R' U",
+"case": "Ga Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "D R' U' R U D' R2 U R' U R U' R U' R2 L' U' L U L' U L U2 R U R' U' R U' R' U2",
+"case": "Ga Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R2 U R' U R' U' R U' R2 D U' R' U R D' U2 R U R' U' R U' R' U2",
+"case": "Gb Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 U R' U R' U' R U' R2 D U' R' U R D' L' U L U L' U L U' R U' R' U' R U R' U",
+"case": "Gb Perm",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U R' U' D R2 U' R U' R' U R' U R2 D' U' R U' R' U R U2 R'",
+"case": "Gc Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U' D R2 U' R U' R' U R' U R2 D' U L' U' L U2 L' U L U' R U R' U' R U' R' U2",
+"case": "Gc Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "D R2 U' R U' R U R' U R2 D' U R U' R' U R U R' U2 R U' R' U",
+"case": "Gd Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "D R2 U' R U' R U R' U R2 D' U R U' R' L' U' L U2 L' U L U' R U R' U2 R U' R' U",
+"case": "Gd Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Less common  \u00b7  1 in 36|Edges Only": [
+{
+"scramble": "U' R2 L2 D2 R L' F R2 L2 B R2 L2 F R L' U2 R U' R' U' R U R' U",
+"case": "Z Perm",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "U' R2 L2 D2 R L' F R2 L2 B R2 L2 F R L' U' L' U' L U2 L' U L U' R U' R' U' R U' R' U",
+"case": "Z Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Less common  \u00b7  1 in 36|Corners Only": [
+{
+"scramble": "F R B R' F' R B' R' F R B' R' F' R B U' R' U R U2 R'",
+"case": "E Perm",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R B R' F' R B' R' F R B' R' F' R B R' U L' U' L U L' U L U2 R U' R' U' R U R' U",
+"case": "E Perm",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Rare  \u00b7  1 in 72|Edges Only": [
+{
+"scramble": "R2 L2 D R2 L2 U2 R2 L2 D R2 L2 U' R U R' U' R U' R' U2",
+"case": "H Perm",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 L2 D R2 L2 U2 R2 L2 D R2 L2 U L' U' L U L' U L U2 R U R' U'",
+"case": "H Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"PLL|Rare  \u00b7  1 in 72|Diagonal Swap": [
+{
+"scramble": "B U' B' U R' U R U' R' F' U F R U R' U' R U' R U R' U2 R U' R' U",
+"case": "Nb Perm",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "B U' B' U R' U R U' R' F' U F R U R' U' R L' U' L U2 L' U L U' R U R' U'",
+"case": "Nb Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R' U' R U R' U'",
+"case": "Na Perm",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U2 R U R2 F' R U R U' R' F R U' R' U' R U' R' L' U L U L' U' L U' R U' R' U' R U' R' U",
+"case": "Na Perm",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|T Shapes": [
+{
+"scramble": "F U R U' R' F' R U R' U'",
+"case": "OLL 45",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U' R' F' U' L' U' L U2 L' U L U' R U' R' U' R U R' U",
+"case": "OLL 45",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U' R' U2 R U' R' U' R U' R' U",
+"case": "OLL 33",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U' R' U L' U L U' L' U2 L R U R' U2 R U' R' U",
+"case": "OLL 33",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|P Shapes": [
+{
+"scramble": "F R U R' U' F' R U' R' U' R U R' U",
+"case": "OLL 44",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R U R' U' F' U L' U' L U R U R' U'",
+"case": "OLL 44",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F' U' F U R U2 R U R' U'",
+"case": "OLL 43",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F' U' F U R U' L' U L U L' U L U' R U' R' U R U2 R'",
+"case": "OLL 43",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F R U R' U' F' U R U R U R' U2 R U' R' U",
+"case": "OLL 31",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F R U R' U' F' U R U' L' U L U' L' U2 L R U R' U' R U' R' U2",
+"case": "OLL 31",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "B U' F' U L U L' U' F B' U2 R U' R' U R U2 R'",
+"case": "OLL 32",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "B U' F' U L U L' U' F B' L' U' L U L' U L U2 R U R' U' R U' R' U2",
+"case": "OLL 32",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Solved Cross": [
+{
+"scramble": "R U2 R' U' R U' R' U R U R' U' R U' R' U2",
+"case": "OLL 27",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U' R' U2 L' U L U' L' U2 L R U R' U2 R U' R' U",
+"case": "OLL 27",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U R' U R U2 R' U2 R U' R' U' R U R' U",
+"case": "OLL 26",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U R U2 R' U L' U' L U L' U L U2 R U' R' U' R U' R' U",
+"case": "OLL 26",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' U2 R2 U R2 U R2 U' R' U' R U' R' U2",
+"case": "OLL 22",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U2 R2 U R2 U R2 U2 R' U' L' U' L U L' U L U2 R U R' U' R U' R' U2",
+"case": "OLL 22",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R2 D R' U R D' R' U' R' U' R U R' U'",
+"case": "OLL 24",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R2 D R' U R D' R' U' R' U L' U' L U R U R' U2 R U' R' U",
+"case": "OLL 24",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R' U' R' D' R U R' D R2 U2 R U' R' U' R U' R' U",
+"case": "OLL 25",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U' R' D' R U R' D R2 U' L' U L U' L' U2 L R U R' U' R U' R' U2",
+"case": "OLL 25",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R D R' U2 R D' R2 U R U R' U'",
+"case": "OLL 23",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R D R' U2 R D' R2 U2 L' U L U L' U' L U' R U R' U2 R U' R' U",
+"case": "OLL 23",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Dot Cases": [
+{
+"scramble": "F R U R' U' F' B U L U' L' B' U2 R U' R' U R U2 R'",
+"case": "OLL 2",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R U R' U' F' B U L U' L' B' L' U' L U R U' R' U' R U R' U",
+"case": "OLL 2",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "F B' D R D' F' B U' R' F R F' R U R' U'",
+"case": "OLL 17",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F B' D R D' F' B U' R' F R F' U2 L' U L U' L' U2 L R U' R' U' R U' R' U",
+"case": "OLL 17",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F R' F' R U F B' D R' D' F' B U' R U' R' U' R U R' U",
+"case": "OLL 19",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U F B' D R' D' F' B L' U' L U2 L' U L U' R U R' U'",
+"case": "OLL 19",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F2 R2 U2 R' F R U2 R2 F2 R2 U R' U2 R U' R' U",
+"case": "OLL 4",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F2 R2 U2 R' F R U2 R2 F2 R U2 L' U' L U R U R' U' R U' R' U2",
+"case": "OLL 4",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F2 R2 U2 R' F' R U2 R2 F2 R U R U' R' U' R U' R' U",
+"case": "OLL 3",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F2 R2 U2 R' F' R U2 R2 F2 R U2 L' U' L U2 L' U L U' R U R' U'",
+"case": "OLL 3",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "L' B2 R B R' B L2 F2 R' F' R F' L' U R U' R' U' R U' R' U",
+"case": "OLL 18",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L' B2 R B R' B L2 F2 R' F' R F' L' U' L' U L U' L' U2 L R U R' U'",
+"case": "OLL 18",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Block Shapes": [
+{
+"scramble": "L F R' F R F2 L' U2 R U' R' U' R U' R' U",
+"case": "OLL 6",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F R' F R F2 L2 U L U L' U' L U' R U R' U2 R U' R' U",
+"case": "OLL 6",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "L' B' R B' R' B2 L U2 R U R' U2 R U' R' U",
+"case": "OLL 5",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L' B' R B' R' B2 L U' L' U' L U2 L' U L U' R U' R' U' R U R' U",
+"case": "OLL 5",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Lightning Shapes": [
+{
+"scramble": "L F2 R' F' R F' L' U R U' R' U R U2 R'",
+"case": "OLL 7",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F2 R' F' R F' L' U' L' U' L U2 L' U L U' R U R' U2 R U' R' U",
+"case": "OLL 7",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F2 L F L' F R U' R U' R' U R U2 R'",
+"case": "OLL 8",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F2 L F L' F R U L' U' L U R U R' U'",
+"case": "OLL 8",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "F' B U L U' L' U' F U B' R U' R' U R U2 R'",
+"case": "OLL 40",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F' B U L U' L' U' F U B' U L' U L U' L' U2 L R U' R' U' R U' R' U",
+"case": "OLL 40",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F B' U' R' U R U F' U' B R U R' U'",
+"case": "OLL 39",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F B' U' R' U R U F' U' B U2 L' U L U' L' U2 L R U R' U' R U' R' U2",
+"case": "OLL 39",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R L' B' R B2 R' B' R B' R2 L U R U R' U'",
+"case": "OLL 11",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R L' B' R B2 R' B' R B' R2 U L U' L' U2 L R U' R' U R U2 R'",
+"case": "OLL 11",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' L F R' F2 R F R' F R2 L' R U' R' U R U2 R'",
+"case": "OLL 12",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' L F R' F2 R F R' F R2 L' U2 L' U' L U L' U L U2 R U R' U2 R U' R' U",
+"case": "OLL 12",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|C Shapes": [
+{
+"scramble": "R' U' F R' F' R U R U2 R U' R' U R U2 R'",
+"case": "OLL 46",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U' F R' F' R U R U L' U L U L' U L U' R U' R' U' R U' R' U",
+"case": "OLL 46",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R L' B' R' B L U B U' B' U' R U R' U'",
+"case": "OLL 34",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R L' B' R' B L U B U' B' U2 L' U' L U2 L' U L U' R U' R' U R U2 R'",
+"case": "OLL 34",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Fish Shapes": [
+{
+"scramble": "R U R' U' R' F R F' R U R' U'",
+"case": "OLL 37",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U' R' F R F' U' L' U' L U L' U L U2 R U R' U2 R U' R' U",
+"case": "OLL 37",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R' F R' F' R2 U2 R' U R U R' U'",
+"case": "OLL 35",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' F R' F' R2 U2 R' L' U L U L' U' L U' R U R' U2 R U' R' U",
+"case": "OLL 35",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F U R U' R2 F' R U R U' R' U R U R' U'",
+"case": "OLL 9",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U' R2 F' R U R U' R' U' L' U L U L' U' L U' R U R' U'",
+"case": "OLL 9",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R' F R' F' R U' R U' R' U' R U R' U'",
+"case": "OLL 10",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' F R' F' R U' R U' R' U2 L' U' L U L' U L U2 R U R' U'",
+"case": "OLL 10",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Edges Only": [
+{
+"scramble": "R U R' U' R' L F R F' L' U R U R' U2 R U' R' U",
+"case": "OLL 28",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U' R' L F R F' L' U' L' U L U L' U' L U' R U R' U' R U' R' U2",
+"case": "OLL 28",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Hook Shapes": [
+{
+"scramble": "L' B L2 F' L2 B' L2 F L' U' R U R' U2 R U' R' U",
+"case": "OLL 49",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L' B L2 F' L2 B' L2 F L' U2 L' U L U L' U' L U' R U' R' U' R U R' U",
+"case": "OLL 49",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "L F' L2 B L2 F L2 B' L U' R U' R' U' R U' R' U",
+"case": "OLL 50",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F' L2 B L2 F L2 B' L U2 L' U L U L' U' L U' R U R' U2 R U' R' U",
+"case": "OLL 50",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F U R U' R' U R U' R' F' U R U R' U'",
+"case": "OLL 48",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U' R' U R U' R' F' L' U' L U2 L' U L U' R U' R' U' R U' R' U",
+"case": "OLL 48",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "L F2 R' F' R F R' F' R F' L' U2 R U' R' U' R U R' U",
+"case": "OLL 54",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F2 R' F' R F R' F' R F' L' U' L' U L U L' U' L U' R U' R' U' R U R' U",
+"case": "OLL 54",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "L' B2 R B R' B' R B R' B L U R U' R' U' R U' R' U",
+"case": "OLL 53",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L' B2 R B R' B' R B R' B L U2 L' U L U L' U' L U' R U R' U' R U' R' U2",
+"case": "OLL 53",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U R' U2 R' F R F' U R U R' U2 R U' R' U",
+"case": "OLL 47",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U R' U2 R' F R F' U2 L' U L U' L' U2 L R U R' U2 R U' R' U",
+"case": "OLL 47",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Line Shapes": [
+{
+"scramble": "F R U R' U' R U R' U' F' U2 R U R' U2 R U' R' U",
+"case": "OLL 51",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R U R' U' R U R' U' F' U' L' U L U L' U L U' R U' R' U' R U R' U",
+"case": "OLL 51",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' U' R U' R' U F' U F R U2 R U R' U' R U' R' U2",
+"case": "OLL 52",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' U' R U' R' U F' U F R U' L' U' L U R U R' U2 R U' R' U",
+"case": "OLL 52",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|L Shapes": [
+{
+"scramble": "L F L' U R U' R' L F' L' U2 R U' R' U R U2 R'",
+"case": "OLL 16",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F L' U R U' R' L F' L' U L' U L U L' U' L U' R U' R' U' R U R' U",
+"case": "OLL 16",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "R' F' R U' L' U L R' F R U' R U R' U2 R U' R' U",
+"case": "OLL 15",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R' F' R U' L' U L R' F R U2 L' U' L U2 L' U L U' R U' R' U' R U R' U",
+"case": "OLL 15",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F U F' R' F R U' R' F' R2 U R' U2 R U' R' U",
+"case": "OLL 14",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F U F' R' F R U' R' F' R U L' U' L U R U' R' U' R U R' U",
+"case": "OLL 14",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R U R' U' R' F R2 U R' U' F' U' R U R' U2 R U' R' U",
+"case": "OLL 13",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U R' U' R' F R2 U R' U' F' U2 L' U L U L' U' L U' R U' R' U R U2 R'",
+"case": "OLL 13",
+"first": [
+[
+"F2L 33",
+"(R U2 R') U' R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|Awkward Shapes": [
+{
+"scramble": "B' R2 D' R U' R' D R2 U B U R U R' U2 R U' R' U",
+"case": "OLL 42",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "B' R2 D' R U' R' D R2 U B L' U L U L' U' L U' R U R' U' R U' R' U2",
+"case": "OLL 42",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "L' B L U L2 U' L B' L' U L2 U2 R U R' U2 R U' R' U",
+"case": "OLL 29",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L' B L U L2 U' L B' L' U L2 U' L' U' L U2 L' U L U' R U R' U' R U' R' U2",
+"case": "OLL 29",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F U R U2 R' U R U2 R' U' F' U' R U R' U' R U' R' U2",
+"case": "OLL 30",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U2 R' U R U2 R' U' F' L' U L U L' U L U' R U R' U' R U' R' U2",
+"case": "OLL 30",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+},
+{
+"scramble": "F U R U' R' F' R U2 R' U' R U' R' U' R U R' U' R U' R' U2",
+"case": "OLL 41",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F U R U' R' F' R U2 R' U' R U' R' U2 L' U' L U L' U L U2 R U' R' U' R U' R' U",
+"case": "OLL 41",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Most common  \u00b7  1 in 54|W Shapes": [
+{
+"scramble": "F R' F' R U R U R' U' R U' R' U2 R U' R' U' R U' R' U",
+"case": "OLL 38",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U R U R' U' R U' R' L' U' L U L' U L U2 R U R' U2 R U' R' U",
+"case": "OLL 38",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+},
+{
+"scramble": "F' L F L' U' L' U' L U L' U L U R U R' U'",
+"case": "OLL 36",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F' L F L' U' L' U' L U L' U L U2 L' U' L U L' U L U2 R U R' U' R U' R' U2",
+"case": "OLL 36",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Less common  \u00b7  1 in 108|Solved Cross": [
+{
+"scramble": "R U2 R' U' R U R' U' R U' R' U2 R U' R' U' R U' R' U",
+"case": "OLL 21",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U2 R' U' R U R' U' R U' R' L' U' L U L' U L U2 R U' R' U' R U R' U",
+"case": "OLL 21",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 14",
+"U2 (L' U' L) U' L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Less common  \u00b7  1 in 108|Edges Only": [
+{
+"scramble": "L F R' F' R L' U R U' R' U' R U R' U'",
+"case": "OLL 57",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "L F R' F' R L' U R U' R' U2 L' U L U L' U L U' R U R' U' R U' R' U2",
+"case": "OLL 57",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 10",
+"U (L' U' L) U' L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Less common  \u00b7  1 in 108|Dot Cases": [
+{
+"scramble": "F R' F' R U2 F R' F' R2 U2 R' U2 R U R' U'",
+"case": "OLL 1",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+]
+]
+},
+{
+"scramble": "F R' F' R U2 F R' F' R2 U2 R' U' L' U' L U2 L' U L U' R U R' U'",
+"case": "OLL 1",
+"first": [
+[
+"F2L 1",
+"U (R U' R')",
+"front right"
+],
+[
+"F2L 6",
+"U (L' U' L) U2 L' U L",
+"front left"
+]
+]
+}
+],
+"OLL|Less common  \u00b7  1 in 108|Line Shapes": [
+{
+"scramble": "L F L' R U R' U' R U R' U' L F' L' R U' R' U' R U' R' U",
+"case": "OLL 56",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+]
+]
+},
+{
+"scramble": "L F L' R U R' U' R U R' U' L F' L' U' L' U' L U R U' R' U' R U' R' U",
+"case": "OLL 56",
+"first": [
+[
+"F2L 9",
+"U' (R U R') U R U R'",
+"front right"
+],
+[
+"F2L 2",
+"U' (L' U L)",
+"front left"
+]
+]
+},
+{
+"scramble": "R U' R' U' R U R2 F R2 U R' U' R' F' R U R U R' U2 R U' R' U",
+"case": "OLL 55",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "R U' R' U' R U R2 F R2 U R' U' R' F' R U' L' U L U' L' U2 L R U R' U' R U' R' U2",
+"case": "OLL 55",
+"first": [
+[
+"F2L 13",
+"U2 (R U R') U R U' R'",
+"front right"
+],
+[
+"F2L 34",
+"(L' U2 L) U L' U' L",
+"front left"
+]
+]
+}
+],
+"OLL|Rare  \u00b7  1 in 216|Dot Cases": [
+{
+"scramble": "F' B U L U' L' U' L' U' L U F B' U2 R U R' U2 R U' R' U",
+"case": "OLL 20",
+"first": [
+[
+"F2L 5",
+"U' (R U R') U2 R U' R'",
+"front right"
+]
+]
+},
+{
+"scramble": "F' B U L U' L' U' L' U' L U F B' U L' U L U L' U' L U' R U' R' U' R U R' U",
+"case": "OLL 20",
+"first": [
+[
+"F2L 29",
+"U' (R U' R') U R U R'",
+"front right"
+],
+[
+"F2L 30",
+"U (L' U L) U' L' U' L",
+"front left"
+]
+]
+}
+]
+}

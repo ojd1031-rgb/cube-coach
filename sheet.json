@@ -1,0 +1,2324 @@
+[
+{
+"tab": "2-Look OLL",
+"section": "Creating Cross",
+"name": "L shape",
+"alg": "f (R U R' U') f'",
+"state": "RFUBUURUUFRBRRRRRRFLLFFFFFFDDDDDDDDDUUULLLLLLLUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 68
+},
+"count": 4,
+"odds": 2,
+"moves": 6,
+"group": "Creating Cross",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Creating Cross",
+"name": "Line",
+"alg": "F (R U R' U') F'",
+"state": "RFUUUURRUFBBRRRRRRFULFFFFFFDDDDDDDDDULULLLLLLLUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 48
+},
+"count": 2,
+"odds": 4,
+"moves": 6,
+"group": "Creating Cross",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Creating Cross",
+"name": "Dot",
+"alg": "F (R U R' U') F' f (R U R' U') f'",
+"state": "BLRBUFFRRFUBRRRRRRLUUFFFFFFDDDDDDDDDUUULLLLLLUULBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 88
+},
+"count": 1,
+"odds": 8,
+"moves": 12,
+"group": "Creating Cross",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "Sune",
+"alg": "R U R' U (R U2 R')",
+"state": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 113
+},
+"count": 4,
+"odds": 6.8,
+"moves": 7,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "Anti-Sune",
+"alg": "(R U2 R') U' R U' R'",
+"state": "FUUUUURUBULLRRRRRRUFLFFFFFFDDDDDDDDDUBBLLLLLLFRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 133
+},
+"count": 4,
+"odds": 6.8,
+"moves": 7,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "T",
+"alg": "(r U R' U') (r' F R F')",
+"state": "FUUUUURUURRBRRRRRRUFFFFFFFFDDDDDDDDDLLBLLLLLLLBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 266
+},
+"count": 4,
+"odds": 6.8,
+"moves": 8,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "Bowtie",
+"alg": "F' (r U R' U') (r' F R)",
+"state": "FUUUUUUUBRRBRRRRRRFFUFFFFFFDDDDDDDDDULLLLLLLLLBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 297
+},
+"count": 4,
+"odds": 6.8,
+"moves": 8,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "Pi",
+"alg": "R U2 (R2 U') (R2 U') R2 U2 R",
+"state": "FULUUUBULBRFRRRRRRRBUFFFFFFDDDDDDDDDUFULLLLLLULRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 239
+},
+"count": 4,
+"odds": 6.8,
+"moves": 9,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "Headlights",
+"alg": "R2 D (R' U2 R) D' (R' U2 R')",
+"state": "UUUUUURUFLRFRRRRRRUFUFFFFFFDDDDDDDDDLLBLLLLLLRBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 327
+},
+"count": 4,
+"odds": 6.8,
+"moves": 9,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look OLL",
+"section": "Finish OLL",
+"name": "H",
+"alg": "R U R' U (R U' R' U) R U2 R'",
+"state": "BUBUUUFUFULURRRRRRLFRFFFFFFDDDDDDDDDUBULLLLLLRRLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "6PSBaxlBqRg",
+"start": 218
+},
+"count": 2,
+"odds": 13.5,
+"moves": 11,
+"group": "Finish OLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Solving Corners",
+"name": "Headlights",
+"alg": "(R U R' U') R' F (R2 U' R') U' (R U R' F')",
+"state": "UUUUUUUUUBLFRRRRRRFFRFFFFFFDDDDDDDDDLRLLLLLLLRBBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 109
+},
+"count": 16,
+"odds": 1.5,
+"moves": 14,
+"group": "Solving Corners",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Solving Corners",
+"name": "No headlights",
+"alg": "F (R U' R' U') R U R' F' (R U R' U') R' F R F'",
+"state": "UUUUUUUUULRRRRRRRRFFBFFFFFFDDDDDDDDDRBLLLLLLLBLFBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 53
+},
+"count": 4,
+"odds": 6,
+"moves": 17,
+"group": "Solving Corners",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Finish PLL",
+"name": "Ua Perm",
+"alg": "(R2 U' R') U' R (U R) (U R) U' R",
+"state": "UUUUUUUUURBRRRRRRRFFFFFFFFFDDDDDDDDDLRLLLLLLLBLBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 171
+},
+"count": 16,
+"odds": 3,
+"moves": 11,
+"group": "Finish PLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Finish PLL",
+"name": "Ub Perm",
+"alg": "R' U (R' U') (R' U') R' U (R U R2)",
+"state": "UUUUUUUUURLRRRRRRRFFFFFFFFFDDDDDDDDDLBLLLLLLLBRBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 214
+},
+"count": 16,
+"odds": 3,
+"moves": 11,
+"group": "Finish PLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Finish PLL",
+"name": "Z Perm",
+"alg": "M' U' (M2 U') (M2 U') M' U2 M2",
+"state": "UUUUUUUUURFRRRRRRRFRFFFFFFFDDDDDDDDDLBLLLLLLLBLBBBBBBB",
+"src": "cube.academy",
+"auf": "U",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 291
+},
+"count": 8,
+"odds": 6,
+"moves": 9,
+"group": "Finish PLL",
+"level": "Any level"
+},
+{
+"tab": "2-Look PLL",
+"section": "Finish PLL",
+"name": "H Perm",
+"alg": "M2 U' (M2 U2 M2) U' M2",
+"state": "UUUUUUUUURLRRRRRRRFBFFFFFFFDDDDDDDDDLRLLLLLLLBFBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "ZC9nwou59ow",
+"start": 264
+},
+"count": 4,
+"odds": 12,
+"moves": 7,
+"group": "Finish PLL",
+"level": "Any level"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 3",
+"alg": "(R U R')",
+"state": "FFUUUUUURDRRFRRFRRLLFFFUFFUDDLDDDDDDUBBLLLLLLBRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 238
+},
+"count": 16,
+"odds": 37.3,
+"moves": 3,
+"group": "Easy Inserts",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 4",
+"alg": "(L' U' L)",
+"state": "UFFUUULUUBBURRRRRRFRRUFFUFFRDDDDDDDDLLDLLFLLFLLBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 248
+},
+"count": 16,
+"odds": 37.3,
+"moves": 3,
+"group": "Easy Inserts",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 1",
+"alg": "U (R U' R')",
+"state": "UULUUFUUFRRUBRRURRFFDFFUFFFDDRDDDDDDBLLLLLLLLBRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 171
+},
+"count": 16,
+"odds": 37.3,
+"moves": 4,
+"group": "Easy Inserts",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 2",
+"alg": "U' (L' U L)",
+"state": "RUUFUUFUURRBRRRRRRDFFUFFFFFLDDDDDDDDULLLLBLLULLBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 223
+},
+"count": 16,
+"odds": 37.3,
+"moves": 4,
+"group": "Easy Inserts",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 17",
+"alg": "(R U' R') U R U' R'",
+"state": "UULUUFFUBRRURRRFRRUBUFFUFFDDDRDDDDDDFFRLLLLLLBLLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 461
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 18",
+"alg": "(L' U L) U' L' U L",
+"state": "RUUFUUBUFLFFRRRRRRUBUUFFDFFLDDDDDDDDULLLLLLLFRRBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 481
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 19",
+"alg": "(R U R') U' R U R'",
+"state": "RUFUUFUUFLRRRRRDRRLLUFFUFFRDDFDDDDDDUBBLLLLLLUFBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 489
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 20",
+"alg": "(L' U' L) U L' U' L",
+"state": "FULFUUFUUBBURRRRRRURRUFFLFFFDDDDDDDDLLRLLLLLDBFUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 511
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 33",
+"alg": "(R U2 R') U' R U R'",
+"state": "UUFUUFRUDFRRLRRLRRUBRFFUFFUDDBDDDDDDFFBLLLLLLURLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 793
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 34",
+"alg": "(L' U2 L) U L' U' L",
+"state": "FUUFUUDULBFFRRRRRRLBUUFFUFFBDDDDDDDDLLFLLRLLRRLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 810
+},
+"count": 16,
+"odds": 37.3,
+"moves": 7,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 5",
+"alg": "U' (R U R') U2 R U' R'",
+"state": "LFLUUUUUFRBFLRRBRRRFDFFUFFUDDRDDDDDDBRFLLLLLLURUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 289
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 6",
+"alg": "U (L' U' L) U2 L' U L",
+"state": "RFRUUUFUUFLBRRRRRRDFLUFFUFFLDDDDDDDDFBLLLRLLBULUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 306
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 7",
+"alg": "U' (R U2 R') U2 R U' R'",
+"state": "LUFFUUBUFRLRRRRBRRRFDFFUFFLDDUDDDDDDURULLLLLLUBFBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 322
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 8",
+"alg": "U (L' U2 L) U2 L' U L",
+"state": "FURUUFFUBULURRRRRRDFLUFFRFFUDDDDDDDDLRLLLLLLBFBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 336
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 9",
+"alg": "U' (R U R') U R U R'",
+"state": "UUBFUUFURDFLBRRURRLLFFFUFFFDDRDDDDDDBRULLLLLLURRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 346
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 10",
+"alg": "U (L' U' L) U' L' U' L",
+"state": "BUUUUFLUFULBRRRRRRFRRUFFFFFLDDDDDDDDRFDLLBLLULLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 364
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 11",
+"alg": "U (R U2 R') U R U' R'",
+"state": "LFFUUUFUDFRULRRBRRUBRFFUFFUDDRDDDDDDBFRLLLLLLLRUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 375
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 12",
+"alg": "U' (L' U2 L) U' L' U L",
+"state": "FFRUUUDUFLFBRRRRRRLBUUFFUFFLDDDDDDDDULFLLRLLBULRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 391
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 13",
+"alg": "U2 (R U R') U R U' R'",
+"state": "UUUFUULUDFRRFRRFRRBBRFFUFFUDDLDDDDDDRRULLLLLLBLFBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 399
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 14",
+"alg": "U2 (L' U' L) U' L' U L",
+"state": "UUUUUFDURULLRRRRRRLBBUFFUFFRDDDDDDDDLLFLLFLLFFRBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 409
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Disconnected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 15",
+"alg": "U' (R' F R F') R U R'",
+"state": "RUFRUFUUBURRURRRRRFFLFFLFFFDDDDDDDDDUULLLLLLLUBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 428
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 16",
+"alg": "U (L F' L' F) L' U' L",
+"state": "FULFULBUURUURRRRRRRFFRFFFFFDDDDDDDDDLLULLULLLBBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 451
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Corner in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 22",
+"alg": "U' (R' F R F') R U' R'",
+"state": "RUURUUFUDFLLFRRLRRUBRFFRFFUDDBDDDDDDUURLLLLLLFFBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 555
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 23",
+"alg": "U' (R U' R') U2 R U' R'",
+"state": "FUUUUUBUFRRRRRRURRUFDFFFFFLDDFDDDDDDUBLLLLLLLBLRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 574
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 24",
+"alg": "U (R U R') U2 R U R'",
+"state": "UUFUUURURDRURRRBRRFLFFFFFFUDDRDDDDDDLFULLLLLLLBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 592
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 25",
+"alg": "U2 (R U R') F R' F' R",
+"state": "RUUFUUFUFRBBFRRRRRLRDFFRFFBDDUDDDDDDFUULLLLLLLLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 608
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 26",
+"alg": "U2 (F' U' F) U R U' R'",
+"state": "FUUUUBUURDULFRRLRRBLFFFRFFUDDBDDDDDDURRLLLLLLFFRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 657
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 29",
+"alg": "U' (R U' R') U R U R'",
+"state": "UUFUUFBURDRRRRRURRRLFFFUFFBDDLDDDDDDFFULLLLLLUBLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 733
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 30",
+"alg": "U (L' U L) U' L' U' L",
+"state": "FUUFUULUBUFFRRRRRRFRLUFFBFFRDDDDDDDDLLDLLLLLURBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 747
+},
+"count": 16,
+"odds": 37.3,
+"moves": 8,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 27",
+"alg": "(R U' R') (U R U' R') U2 R U' R'",
+"state": "UUBUUULFRDBLFRRFRRURFFFUFFRDDUDDDDDDBLFLLLLLLURRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 707
+},
+"count": 16,
+"odds": 37.3,
+"moves": 11,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 28",
+"alg": "(L' U L) (U' L' U L) U2 L' U L",
+"state": "BUUUUULFRFRBRRRRRRFLUUFFLFFUDDDDDDDDRBDLLFLLFLLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 724
+},
+"count": 16,
+"odds": 37.3,
+"moves": 11,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 31",
+"alg": "(R U R') (U2 R U' R') U R U' R'",
+"state": "LUFUUUBFFRFRLRRBRRRRDFFUFFLDDUDDDDDDUBULLLLLLURFBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 755
+},
+"count": 16,
+"odds": 37.3,
+"moves": 11,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 32",
+"alg": "(L' U' L) (U2 L' U L) U' L' U L",
+"state": "FURUUUFFBUBURRRRRRDLLUFFRFFUDDDDDDDDLFLLLRLLBFLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 783
+},
+"count": 16,
+"odds": 37.3,
+"moves": 11,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 21",
+"alg": "(U R U' R') (U R U' R') (U R U' R')",
+"state": "BUBUUUUUDFRLRRRFRRFFRFFFFFRDDUDDDDDDRLLLLLLLLUBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 539
+},
+"count": 16,
+"odds": 37.3,
+"moves": 12,
+"group": "Edge in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 35",
+"alg": "U' (L' U L) (U L' U L) U' L' U L",
+"state": "UUUUUUDFBUBFRRRRRRLLLUFFUFFBDDDDDDDDFLFLLFLLRRRLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 847
+},
+"count": 16,
+"odds": 37.3,
+"moves": 12,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Most common  \u00b7  1 in 37.3",
+"name": "F2L 36",
+"alg": "U (R U' R') (U' R U' R') U R U' R'",
+"state": "UUUUUUBFDFRFFRRLRRRRRFFUFFUDDBDDDDDDFBULLLLLLRLLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 819
+},
+"count": 16,
+"odds": 37.3,
+"moves": 12,
+"group": "Connected Pairs",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Less common  \u00b7  1 in 149.2",
+"name": "F2L 37",
+"alg": "(R U' R') (U' R U R') U2 R U' R'",
+"state": "UULUUUUUBUBFRRRFRRBLLFFFFFDDDRDDDDDDRFRLLLLLLURFBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 866
+},
+"count": 4,
+"odds": 149.2,
+"moves": 11,
+"group": "Pieces in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Less common  \u00b7  1 in 149.2",
+"name": "F2L 38",
+"alg": "(R U' R') (U R U2 R') U R U' R'",
+"state": "FUFUUUUUBURURRRDRRBLLFFFFFRDDFDDDDDDUBRLLLLLLLFRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 880
+},
+"count": 4,
+"odds": 149.2,
+"moves": 11,
+"group": "Pieces in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Less common  \u00b7  1 in 149.2",
+"name": "F2L 39",
+"alg": "(R U' R') (U' R U' R') d R' U' R",
+"state": "BUUBUUFUFULBRRBRRDLRRFFFFFFDDDDDDDDBRUULLLLLLLFURBBRBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 888
+},
+"count": 4,
+"odds": 149.2,
+"moves": 11,
+"group": "Pieces in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Less common  \u00b7  1 in 149.2",
+"name": "F2L 41",
+"alg": "(R U' R') (d R' U2 R) U R' U2 R",
+"state": "LUFUUFUUUBURRRBRRRFRRFFFFFFDDDDDDDDDBLLLLLLLLUBURBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 962
+},
+"count": 4,
+"odds": 149.2,
+"moves": 11,
+"group": "Pieces in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "F2L",
+"section": "Less common  \u00b7  1 in 149.2",
+"name": "F2L 40",
+"alg": "(R U R') (U' R U' R') U2 y' R' U' R",
+"state": "UUBUUBFUBUUURRBRRBUFLFFFFFFDDDDDDDDRFRRLLLLLLRLLRBBDBB",
+"src": "cube.academy",
+"video": {
+"id": "3tYj-9f4dA0",
+"start": 935
+},
+"count": 4,
+"odds": 149.2,
+"moves": 12,
+"group": "Pieces in Slot",
+"level": "Any level (advanced: sub-30)"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ub Perm",
+"alg": "R' U R' U' (R' U') R' U (R U R2)",
+"state": "UUUUUUUUURLRRRRRRRFFFFFFFFFDDDDDDDDDLBLLLLLLLBRBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 55
+},
+"count": 16,
+"odds": 18,
+"moves": 11,
+"group": "Edges Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ua Perm",
+"alg": "(R U R' U) R' U' (R2 U' R') U R' U R",
+"state": "UUUUUUUUURBRRRRRRRFFFFFFFFFDDDDDDDDDLRLLLLLLLBLBBBBBBB",
+"src": "cube.academy",
+"auf": "U2",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 21
+},
+"count": 16,
+"odds": 18,
+"moves": 13,
+"group": "Edges Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "T Perm",
+"alg": "(R U R' U') R' F (R2 U' R') U' (R U R' F')",
+"state": "UUUUUUUUUBLFRRRRRRFFRFFFFFFDDDDDDDDDLRLLLLLLLRBBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 289
+},
+"count": 16,
+"odds": 18,
+"moves": 14,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Y Perm",
+"alg": "F (R U' R' U') R U R' F' (R U R' U') R' F R F'",
+"state": "UUUUUUUUULRRRRRRRRFFBFFFFFFDDDDDDDDDRBLLLLLLLBLFBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 528
+},
+"count": 16,
+"odds": 18,
+"moves": 17,
+"group": "Diagonal Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Aa Perm",
+"alg": "x (R' U R') D2 (R U' R') D2 R2 x'",
+"state": "UUUUUUUUULRFRRRRRRFFBFFFFFFDDDDDDDDDBLLLLLLLLRBRBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 164
+},
+"count": 16,
+"odds": 18,
+"moves": 11,
+"group": "Corners Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ab Perm",
+"alg": "x R2 D2 (R U R') D2 (R U' R) x'",
+"state": "UUUUUUUUUBRBRRRRRRFFRFFFFFFDDDDDDDDDRLLLLLLLLLBFBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 201
+},
+"count": 16,
+"odds": 18,
+"moves": 11,
+"group": "Corners Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ja Perm",
+"alg": "x R2 (F R F' R) U2 (r' U r) U2 x'",
+"state": "UUUUUUUUUBBFRRRRRRFFRFFFFFFDDDDDDDDDLLLLLLLLLRRBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 413
+},
+"count": 16,
+"odds": 18,
+"moves": 12,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Jb Perm",
+"alg": "R U R' F' (R U R' U') R' F (R2 U' R')",
+"state": "UUUUUUUUUBFFRRRRRRFRRFFFFFFDDDDDDDDDLLLLLLLLLRBBBBBBBB",
+"src": "cube.academy",
+"auf": "U'",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 370
+},
+"count": 16,
+"odds": 18,
+"moves": 13,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Rb Perm",
+"alg": "(R' U2 R U2) R' F (R U R' U') R' F' R2",
+"state": "UUUUUUUUURFBRRRRRRFRFFFFFFFDDDDDDDDDBLLLLLLLLLBRBBBBBB",
+"src": "cube.academy",
+"auf": "U'",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 485
+},
+"count": 16,
+"odds": 18,
+"moves": 13,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ra Perm",
+"alg": "(R U' R' U') R U R D (R' U' R D') R' U2 R'",
+"state": "UUUUUUUUUBRFRRRRRRFFRFFFFFFDDDDDDDDDLBLLLLLLLRLBBBBBBB",
+"src": "cube.academy",
+"auf": "U'",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 443
+},
+"count": 16,
+"odds": 18,
+"moves": 15,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Ga Perm",
+"alg": "R2 (U R' U R') U' R U' R2 (D U') R' U R D'",
+"state": "UUUUUUUUUBLFRRRRRRFRRFFFFFFDDDDDDDDDLBLLLLLLLRFBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 710
+},
+"count": 16,
+"odds": 18,
+"moves": 15,
+"group": "G Perms",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Gb Perm",
+"alg": "D R' U' R (U D') R2 U R' U (R U' R U') R2",
+"state": "UUUUUUUUUBFFRRRRRRFBRFFFFFFDDDDDDDDDLRLLLLLLLRLBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 740
+},
+"count": 16,
+"odds": 18,
+"moves": 15,
+"group": "G Perms",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Gc Perm",
+"alg": "D R2 (U' R U' R) U R' U R2 (D' U) R U' R'",
+"state": "UUUUUUUUUBLFRRRRRRFBRFFFFFFDDDDDDDDDLFLLLLLLLRRBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 775
+},
+"count": 16,
+"odds": 18,
+"moves": 15,
+"group": "G Perms",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "Gd Perm",
+"alg": "R U R' (U' D) R2 U' R U' (R' U R' U) R2 D'",
+"state": "UUUUUUUUUBBFRRRRRRFLRFFFFFFDDDDDDDDDLRLLLLLLLRFBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 808
+},
+"count": 16,
+"odds": 18,
+"moves": 15,
+"group": "G Perms",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "V Perm",
+"alg": "(R' U R' U') R D' R' D R' U D' R2 U' R2 D R2",
+"state": "UUUUUUUUULBRRRRRRRFFBFFFFFFDDDDDDDDDRLLLLLLLLBRFBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 654
+},
+"count": 16,
+"odds": 18,
+"moves": 16,
+"group": "Diagonal Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Most common  \u00b7  1 in 18",
+"name": "F Perm",
+"alg": "R' U' F' (R U R' U') R' F (R2 U' R') U' (R U R') U R",
+"state": "UUUUUUUUUBRFRRRRRRFBRFFFFFFDDDDDDDDDLLLLLLLLLRFBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 332
+},
+"count": 16,
+"odds": 18,
+"moves": 18,
+"group": "Adjacent Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Less common  \u00b7  1 in 36",
+"name": "Z Perm",
+"alg": "M' U' (M2 U') (M2 U') M' U2 M2",
+"state": "UUUUUUUUURFRRRRRRRFRFFFFFFFDDDDDDDDDLBLLLLLLLBLBBBBBBB",
+"src": "cube.academy",
+"auf": "U",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 124
+},
+"count": 8,
+"odds": 36,
+"moves": 9,
+"group": "Edges Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Less common  \u00b7  1 in 36",
+"name": "E Perm",
+"alg": "x' (R U' R') D (R U R') D' (R U R') D (R U' R') D' x",
+"state": "UUUUUUUUUBRFRRRRRRLFRFFFFFFDDDDDDDDDFLBLLLLLLRBLBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 229
+},
+"count": 8,
+"odds": 36,
+"moves": 18,
+"group": "Corners Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Rare  \u00b7  1 in 72",
+"name": "H Perm",
+"alg": "M2 U' (M2 U2 M2) U' M2",
+"state": "UUUUUUUUURLRRRRRRRFBFFFFFFFDDDDDDDDDLRLLLLLLLBFBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 96
+},
+"count": 4,
+"odds": 72,
+"moves": 7,
+"group": "Edges Only",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Rare  \u00b7  1 in 72",
+"name": "Nb Perm",
+"alg": "(R' U R U') R' (F' U' F) R U (R' U' R U') f R f'",
+"state": "UUUUUUUUULLRRRRRRRFFBFFFFFFDDDDDDDDDRRLLLLLLLBBFBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 609
+},
+"count": 4,
+"odds": 72,
+"moves": 17,
+"group": "Diagonal Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "PLL",
+"section": "Rare  \u00b7  1 in 72",
+"name": "Na Perm",
+"alg": "(R U R' U) R U R' F' (R U R' U') R' F (R2 U' R') U2 R U' R'",
+"state": "UUUUUUUUURLLRRRRRRBFFFFFFFFDDDDDDDDDLRRLLLLLLFBBBBBBBB",
+"src": "cube.academy",
+"auf": "",
+"video": {
+"id": "QVXKNAjl_0k",
+"start": 567
+},
+"count": 4,
+"odds": 72,
+"moves": 21,
+"group": "Diagonal Swap",
+"level": "Recommended at sub-45"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 45",
+"alg": "F (R U R' U') F'",
+"state": "RFUUUURRUFBBRRRRRRFULFFFFFFDDDDDDDDDULULLLLLLLUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 162
+},
+"count": 4,
+"odds": 54,
+"moves": 6,
+"group": "T Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 44",
+"alg": "F (U R U' R') F'",
+"state": "UULUUFUBLUUURRRRRRRUFFFFFFFDDDDDDDDDBLFLLLLLLBRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 415
+},
+"count": 4,
+"odds": 54,
+"moves": 6,
+"group": "P Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 27",
+"alg": "R U R' U (R U2 R')",
+"state": "RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 21
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 26",
+"alg": "(R U2 R') U' R U' R'",
+"state": "FUUUUURUBULLRRRRRRUFLFFFFFFDDDDDDDDDUBBLLLLLLFRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 43
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 22",
+"alg": "R U2 (R2 U') (R2 U') R2 U2 R",
+"state": "FULUUUBULBRFRRRRRRRBUFFFFFFDDDDDDDDDUFULLLLLLULRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 81
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 24",
+"alg": "(R U R) D (R' U' R) D' R2",
+"state": "FULUUUUUUBRURRRRRRFFRFFFFFFDDDDDDDDDULLLLLLLLBBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 123
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 25",
+"alg": "R2 D' (R U' R') D (R U R)",
+"state": "UULUUURUUBRFRRRRRRFFRFFFFFFDDDDDDDDDLLULLLLLLUBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 105
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 23",
+"alg": "R2 D (R' U2 R) D' (R' U2 R')",
+"state": "UUUUUURUFLRFRRRRRRUFUFFFFFFDDDDDDDDDLLBLLLLLLRBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 141
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 2",
+"alg": "f (U R U' R') S' (U R U' R') F'",
+"state": "LLBBUFLRFUUURRRRRRUURFFFFFFDDDDDDDDDBUFLLLLLLRUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1125
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 43",
+"alg": "R' (U' F' U F) R",
+"state": "UUUUULBRBRUFRRRRRRUUUFFFFFFDDDDDDDDDFFLLLLLLLRBLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 436
+},
+"count": 4,
+"odds": 54,
+"moves": 6,
+"group": "P Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 6",
+"alg": "(r U2 R') U' R U' r'",
+"state": "FUUFUURRBULLRRRRRRUULFFFFFFDDDDDDDDDUUBLLLLLLFBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 193
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Block Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 5",
+"alg": "(r' U2 R) U R' U r",
+"state": "RRFBUUBUULLURRRRRRRFBFFFFFFDDDDDDDDDFUULLLLLLLUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 225
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Block Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 7",
+"alg": "r U R' U (R U2 r')",
+"state": "RUFUUFULLBUURRRRRRBUUFFFFFFDDDDDDDDDFRRLLLLLLLBUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 283
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 8",
+"alg": "R' F' (r U' r') F2 R",
+"state": "FULFUURRULLFRRRRRRUUBFFFFFFDDDDDDDDDUUBLLLLLLUBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 298
+},
+"count": 4,
+"odds": 54,
+"moves": 7,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 33",
+"alg": "(R U R' U') (R' F R F')",
+"state": "FFUUUURRURBBRRRRRRUUFFFFFFFDDDDDDDDDLLBLLLLLLLUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 160
+},
+"count": 4,
+"odds": 54,
+"moves": 8,
+"group": "T Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 46",
+"alg": "R' U' (R' F R F') U R",
+"state": "UULFULUULUUURRRRRRRRFFFFFFFDDDDDDDDDBUFLLLLLLBBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 496
+},
+"count": 4,
+"odds": 54,
+"moves": 8,
+"group": "C Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 37",
+"alg": "(F R' F' R) (U R U' R')",
+"state": "UUFUUFBBURUURRRRRRUUFFFFFFFDDDDDDDDDBLLLLLLLLLRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 560
+},
+"count": 4,
+"odds": 54,
+"moves": 8,
+"group": "Fish Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 28",
+"alg": "(r U R' U') M (U R U' R')",
+"state": "UUUUUFUBURURRRRRRRFUFFFFFFFDDDDDDDDDLLLLLLLLLBRBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 247
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Edges Only",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 40",
+"alg": "(f R' F' R) (U R U' R') S'",
+"state": "ULFUUUBBURRURRRRRRUUFFFFFFFDDDDDDDDDBFLLLLLLLLURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 369
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 39",
+"alg": "f' (r U r' U') (r' F r S)",
+"state": "FRUUUUUBBRFBRRRRRRFUUFFFFFFDDDDDDDDDULLLLLLLLLURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 392
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 31",
+"alg": "R' U' F (U R U' R') F' R",
+"state": "BUUBUULFURRBRRRRRRUUFFFFFFFDDDDDDDDDRUFLLLLLLLLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 477
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "P Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 32",
+"alg": "S (R U R' U') (R' F R f')",
+"state": "FFUBUURUURRBRRRRRRULFFFFFFFDDDDDDDDDLUBLLLLLLLUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 451
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "P Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 34",
+"alg": "f R f' U' r' U' R U M'",
+"state": "RUURUBBUUFURRRRRRRUFLFFFFFFDDDDDDDDDFULLLLLLLBLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 517
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "C Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 35",
+"alg": "R U2 R2 (F R F' R) U2 R'",
+"state": "URRBUUBUUBLURRRRRRUFRFFFFFFDDDDDDDDDFULLLLLLLFULBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 577
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Fish Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 49",
+"alg": "r U' (r2 U) (r2 U) r2 U' r",
+"state": "FULBUUBLLBRFRRRRRRRUUFFFFFFDDDDDDDDDUUULLLLLLUFRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 766
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 50",
+"alg": "r' U (r2 U') (r2 U') r2 U r'",
+"state": "FLLFUUBULBRFRRRRRRRBUFFFFFFDDDDDDDDDUUULLLLLLUURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 789
+},
+"count": 4,
+"odds": 54,
+"moves": 9,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 11",
+"alg": "r' (R2 U R' U R U2 R') U M'",
+"state": "FLLBUUUUBRRURRRRRRRFUFFFFFFDDDDDDDDDLUFLLLLLLBUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 317
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 12",
+"alg": "r (R2 U' R U' R' U2 R) U' M",
+"state": "UUFFUUBLLURRRRRRRRUUFFFFFFFDDDDDDDDDBULLLLLLLUBRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 342
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Lightning Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 48",
+"alg": "F (R U R' U') (R U R' U') F'",
+"state": "BURUUFFBRFUBRRRRRRLUUFFFFFFDDDDDDDDDULULLLLLLURLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 690
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 51",
+"alg": "F (U R U' R') (U R U' R') F'",
+"state": "LFBUUULRFUBURRRRRRUURFFFFFFDDDDDDDDDBLFLLLLLLRUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 814
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Line Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 52",
+"alg": "R' (F' U' F U') R U R' U R",
+"state": "RUBLURRUFLULRRRRRRFFUFFFFFFDDDDDDDDDUUULLLLLLUBBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 844
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Line Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 16",
+"alg": "r U r' (R U R' U') r U' r'",
+"state": "FFUUUURRBUBLRRRRRRUULFFFFFFDDDDDDDDDULBLLLLLLFURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 921
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "L Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 15",
+"alg": "R' F' R (L' U' L U) R' F R",
+"state": "UFFUUUBLLBRURRRRRRRUUFFFFFFDDDDDDDDDRBULLLLLLLUFBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 944
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "L Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 14",
+"alg": "R' F (R U R') F' R (F U' F')",
+"state": "RFLUUUBRURBFRRRRRRUUFFFFFFFDDDDDDDDDULLLLLLLLUUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 983
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "L Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 42",
+"alg": "R' U' F2 u' (R U R') D R2 B",
+"state": "UFUUUBLULBUFRRRRRRURUFFFFFFDDDDDDDDDBLFLLLLLLRURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1071
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Awkward Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 17",
+"alg": "(F R' F' R) U S' (R U' R') S",
+"state": "UFFRULBBURUURRRRRRUUFFFFFFFDDDDDDDDDBULLLLLLLLURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1144
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 19",
+"alg": "S' (R U R') S U' (R' F R F')",
+"state": "FFURULRBURUBRRRRRRUUFFFFFFFDDDDDDDDDLUBLLLLLLLUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1161
+},
+"count": 4,
+"odds": 54,
+"moves": 10,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 9",
+"alg": "(R U R' U') R' F (R2 U R' U') F'",
+"state": "FURUUFBBUFUBRRRRRRUULFFFFFFDDDDDDDDDULLLLLLLLURRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 599
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Fish Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 10",
+"alg": "R U R' U (R' F R F') R U2 R'",
+"state": "BBUUURRUFLUBRRRRRRFFUFFFFFFDDDDDDDDDRLULLLLLLLUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 623
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Fish Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 54",
+"alg": "r U R' U (R U' R' U) R U2 r'",
+"state": "BUBFUUFRFULURRRRRRLURFFFFFFDDDDDDDDDUUULLLLLLRBLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 723
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 53",
+"alg": "r' U' R U' (R' U R U') R' U2 r",
+"state": "BRBBUUFUFULURRRRRRLFRFFFFFFDDDDDDDDDUUULLLLLLRULBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 741
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 13",
+"alg": "(F U R U') R2 F' R (U R U' R')",
+"state": "FFBUUUURLBBURRRRRRRUUFFFFFFDDDDDDDDDLLFLLLLLLRUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 964
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "L Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 29",
+"alg": "r2 D' (r U r') D r2 U' (r' U' r)",
+"state": "UBUUUFBUFUULRRRRRRRRRFFFFFFDDDDDDDDDLLULLLLLLFUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1006
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Awkward Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 30",
+"alg": "F U (R U2 R' U') (R U2 R' U') F'",
+"state": "FUFUUFULUBUURRRRRRLURFFFFFFDDDDDDDDDUBBLLLLLLLRRBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1026
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Awkward Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 4",
+"alg": "(R' F2 R2 U2 R') F' (R U2 R2 F2 R)",
+"state": "FRUBUFRLLUUBRRRRRRUUFFFFFFFDDDDDDDDDUUBLLLLLLLURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1202
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 3",
+"alg": "(R' F2 R2 U2 R') F (R U2 R2 F2 R)",
+"state": "ULFFUBRRLBUURRRRRRFUUFFFFFFDDDDDDDDDBUULLLLLLLURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1232
+},
+"count": 4,
+"odds": 54,
+"moves": 11,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 38",
+"alg": "(R U R' U) R U' R' U' (R' F R F')",
+"state": "RUUUUFURLUURRRRRRRLUFFFFFFFDDDDDDDDDFBBLLLLLLBLUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 648
+},
+"count": 4,
+"odds": 54,
+"moves": 12,
+"group": "W Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 36",
+"alg": "(L' U' L U') L' U L U (r U' r' F)",
+"state": "UULFUURLUBBFRRRRRRFURFFFFFFDDDDDDDDDLUULLLLLLURBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 670
+},
+"count": 4,
+"odds": 54,
+"moves": 12,
+"group": "W Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 47",
+"alg": "(F R' F' R) U2 (R U' R' U) R U2 R'",
+"state": "BULUUFLRFUUFRRRRRRBURFFFFFFDDDDDDDDDRBULLLLLLULUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 703
+},
+"count": 4,
+"odds": 54,
+"moves": 12,
+"group": "Hook Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 41",
+"alg": "(R U R' U R U2 R') F (R U R' U') F'",
+"state": "FUFUUFURUBURRRRRRRLURFFFFFFDDDDDDDDDLBBLLLLLLULUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1047
+},
+"count": 4,
+"odds": 54,
+"moves": 13,
+"group": "Awkward Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Most common  \u00b7  1 in 54",
+"name": "OLL 18",
+"alg": "(r U R' U R U2 r') (r' U' R U' R' U2 r)",
+"state": "ULUBUFLRRFURRRRRRRUUUFFFFFFDDDDDDDDDLUFLLLLLLBUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1187
+},
+"count": 4,
+"odds": 54,
+"moves": 14,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Less common  \u00b7  1 in 108",
+"name": "OLL 21",
+"alg": "R U R' U (R U' R' U) R U2 R'",
+"state": "BUBUUUFUFULURRRRRRLFRFFFFFFDDDDDDDDDUBULLLLLLRRLBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 65
+},
+"count": 2,
+"odds": 108,
+"moves": 11,
+"group": "Solved Cross",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Less common  \u00b7  1 in 108",
+"name": "OLL 57",
+"alg": "(R U R' U') M' (U R U' r')",
+"state": "UFUUUUURURBRRRRRRRFUFFFFFFFDDDDDDDDDLLLLLLLLLBUBBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 264
+},
+"count": 2,
+"odds": 108,
+"moves": 9,
+"group": "Edges Only",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Less common  \u00b7  1 in 108",
+"name": "OLL 1",
+"alg": "R U2 (R2 F R F') U2 (R' F R F')",
+"state": "BLFBUFRRRUUURRRRRRFUBFFFFFFDDDDDDDDDUUULLLLLLLULBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1107
+},
+"count": 2,
+"odds": 108,
+"moves": 11,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Less common  \u00b7  1 in 108",
+"name": "OLL 56",
+"alg": "r U r' (U R U' R') (U R U' R') r U' r'",
+"state": "BFBUUUFRFUBURRRRRRLURFFFFFFDDDDDDDDDULULLLLLLRULBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 864
+},
+"count": 2,
+"odds": 108,
+"moves": 14,
+"group": "Line Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Less common  \u00b7  1 in 108",
+"name": "OLL 55",
+"alg": "R' F (R U R U') R2 F' R2 U' R' U (R U R')",
+"state": "FFBUUUFRBRLLRRRRRRUUUFFFFFFDDDDDDDDDLBRLLLLLLUUUBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 887
+},
+"count": 2,
+"odds": 108,
+"moves": 15,
+"group": "Line Shapes",
+"level": "Recommended at sub-25"
+},
+{
+"tab": "OLL",
+"section": "Rare  \u00b7  1 in 216",
+"name": "OLL 20",
+"alg": "S R' U' (R U) (R U) R U' R' S'",
+"state": "ULUFUBURUFUFRRRRRRLULFFFFFFDDDDDDDDDBUBLLLLLLRURBBBBBB",
+"src": "cube.academy",
+"video": {
+"id": "Q947zZRYMdg",
+"start": 1254
+},
+"count": 1,
+"odds": 216,
+"moves": 11,
+"group": "Dot Cases",
+"level": "Recommended at sub-25"
+}
+]

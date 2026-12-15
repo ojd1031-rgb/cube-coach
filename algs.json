@@ -1,0 +1,716 @@
+[
+ {
+  "id": "OLL 1",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "(R U2) (R2 F R F') U2 (R' F R F')"
+ },
+ {
+  "id": "OLL 2",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "F (R U R' U') F' f (R U R' U') f'"
+ },
+ {
+  "id": "OLL 3",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "f (R U R' U') f' U' F (R U R' U') F'"
+ },
+ {
+  "id": "OLL 4",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "f (R U R' U') f' U F (R U R' U') F'"
+ },
+ {
+  "id": "OLL 5",
+  "set": "OLL",
+  "name": "Square",
+  "alg": "(r' U2 R U R' U r)"
+ },
+ {
+  "id": "OLL 6",
+  "set": "OLL",
+  "name": "Square",
+  "alg": "(r U2 R' U' R U' r')"
+ },
+ {
+  "id": "OLL 7",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "(r U R' U R U2 r')"
+ },
+ {
+  "id": "OLL 8",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "(r' U' R U' R' U2 r)"
+ },
+ {
+  "id": "OLL 9",
+  "set": "OLL",
+  "name": "Fish",
+  "alg": "(R U R' U') R' F (R2 U R' U') F'"
+ },
+ {
+  "id": "OLL 10",
+  "set": "OLL",
+  "name": "Fish",
+  "alg": "(R U R' U) (R' F R F') (R U2 R')"
+ },
+ {
+  "id": "OLL 11",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "r' (R2 U R' U R U2 R') U M'"
+ },
+ {
+  "id": "OLL 12",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "M' (R' U' R U' R' U2 R) U' M"
+ },
+ {
+  "id": "OLL 13",
+  "set": "OLL",
+  "name": "Knight",
+  "alg": "(r U' r') (U' r U r') y' (R' U R)"
+ },
+ {
+  "id": "OLL 14",
+  "set": "OLL",
+  "name": "Knight",
+  "alg": "(R' F R) (U R' F' R) (F U' F')"
+ },
+ {
+  "id": "OLL 15",
+  "set": "OLL",
+  "name": "Knight",
+  "alg": "(r' U' r) (R' U' R U) (r' U r)"
+ },
+ {
+  "id": "OLL 16",
+  "set": "OLL",
+  "name": "Knight",
+  "alg": "(r U r') (R U R' U') (r U' r')"
+ },
+ {
+  "id": "OLL 17",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "(R U R' U) (R' F R F') U2 (R' F R F')"
+ },
+ {
+  "id": "OLL 18",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "R U2 (R2 F R F') U2 M' (U R U' r')"
+ },
+ {
+  "id": "OLL 19",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "M U (R U R' U') M' (R' F R F')"
+ },
+ {
+  "id": "OLL 20",
+  "set": "OLL",
+  "name": "Dot",
+  "alg": "M U (R U R' U') M2 (U R U' r')"
+ },
+ {
+  "id": "OLL 21",
+  "set": "OLL",
+  "name": "H",
+  "alg": "(R U2 R') (U' R U R') (U' R U' R')"
+ },
+ {
+  "id": "OLL 22",
+  "set": "OLL",
+  "name": "Pi",
+  "alg": "R U2 R2 U' R2 U' R2 U2 R"
+ },
+ {
+  "id": "OLL 23",
+  "set": "OLL",
+  "name": "Headlights",
+  "alg": "R2 D (R' U2 R) D' (R' U2 R')"
+ },
+ {
+  "id": "OLL 24",
+  "set": "OLL",
+  "name": "Chameleon",
+  "alg": "(r U R' U') (r' F R F')"
+ },
+ {
+  "id": "OLL 25",
+  "set": "OLL",
+  "name": "Bowtie",
+  "alg": "F' (r U R' U') r' F R"
+ },
+ {
+  "id": "OLL 26",
+  "set": "OLL",
+  "name": "Anti-Sune",
+  "alg": "R U2 R' U' R U' R'"
+ },
+ {
+  "id": "OLL 27",
+  "set": "OLL",
+  "name": "Sune",
+  "alg": "R U R' U R U2 R'"
+ },
+ {
+  "id": "OLL 28",
+  "set": "OLL",
+  "name": "Corners done",
+  "alg": "(r U R' U') M (U R U' R')"
+ },
+ {
+  "id": "OLL 29",
+  "set": "OLL",
+  "name": "Awkward",
+  "alg": "(R U R' U') (R U' R') (F' U' F) (R U R')"
+ },
+ {
+  "id": "OLL 30",
+  "set": "OLL",
+  "name": "Awkward",
+  "alg": "F U (R U2 R' U') (R U2 R' U') F'"
+ },
+ {
+  "id": "OLL 31",
+  "set": "OLL",
+  "name": "P shape",
+  "alg": "(R' U' F) (U R U' R') F' R"
+ },
+ {
+  "id": "OLL 32",
+  "set": "OLL",
+  "name": "P shape",
+  "alg": "R U B' (U' R' U) (R B R')"
+ },
+ {
+  "id": "OLL 33",
+  "set": "OLL",
+  "name": "T shape",
+  "alg": "(R U R' U') (R' F R F')"
+ },
+ {
+  "id": "OLL 34",
+  "set": "OLL",
+  "name": "C shape",
+  "alg": "(R U R2 U') (R' F R U) R U' F'"
+ },
+ {
+  "id": "OLL 35",
+  "set": "OLL",
+  "name": "Fish",
+  "alg": "(R U2) (R2 F R F') (R U2 R')"
+ },
+ {
+  "id": "OLL 36",
+  "set": "OLL",
+  "name": "W shape",
+  "alg": "(R' U' R U') (R' U R U) l U' R' U x"
+ },
+ {
+  "id": "OLL 37",
+  "set": "OLL",
+  "name": "Fish",
+  "alg": "F (R U' R' U') (R U R' F')"
+ },
+ {
+  "id": "OLL 38",
+  "set": "OLL",
+  "name": "W shape",
+  "alg": "(R U R' U) (R U' R' U') (R' F R F')"
+ },
+ {
+  "id": "OLL 39",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "(L F') (L' U' L U) F U' L'"
+ },
+ {
+  "id": "OLL 40",
+  "set": "OLL",
+  "name": "Lightning",
+  "alg": "(R' F) (R U R' U') F' U R"
+ },
+ {
+  "id": "OLL 41",
+  "set": "OLL",
+  "name": "Awkward",
+  "alg": "(R U R' U R U2 R') F (R U R' U') F'"
+ },
+ {
+  "id": "OLL 42",
+  "set": "OLL",
+  "name": "Awkward",
+  "alg": "(R' U' R U' R' U2 R) F (R U R' U') F'"
+ },
+ {
+  "id": "OLL 43",
+  "set": "OLL",
+  "name": "P shape",
+  "alg": "R' U' F' U F R"
+ },
+ {
+  "id": "OLL 44",
+  "set": "OLL",
+  "name": "P shape",
+  "alg": "f (R U R' U') f'"
+ },
+ {
+  "id": "OLL 45",
+  "set": "OLL",
+  "name": "T shape",
+  "alg": "F (R U R' U') F'"
+ },
+ {
+  "id": "OLL 46",
+  "set": "OLL",
+  "name": "C shape",
+  "alg": "R' U' (R' F R F') U R"
+ },
+ {
+  "id": "OLL 47",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "F' (L' U' L U) (L' U' L U) F"
+ },
+ {
+  "id": "OLL 48",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "F (R U R' U') (R U R' U') F'"
+ },
+ {
+  "id": "OLL 49",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "r U' r2 U r2 U r2 U' r"
+ },
+ {
+  "id": "OLL 50",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "r' U r2 U' r2 U' r2 U r'"
+ },
+ {
+  "id": "OLL 51",
+  "set": "OLL",
+  "name": "Line",
+  "alg": "f (R U R' U') (R U R' U') f'"
+ },
+ {
+  "id": "OLL 52",
+  "set": "OLL",
+  "name": "Line",
+  "alg": "(R' U' R U' R' U) y' (R' U R) B"
+ },
+ {
+  "id": "OLL 53",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "(r' U' R U') (R' U R U') R' U2 r"
+ },
+ {
+  "id": "OLL 54",
+  "set": "OLL",
+  "name": "Small L",
+  "alg": "(r U R' U) (R U' R' U) R U2 r'"
+ },
+ {
+  "id": "OLL 55",
+  "set": "OLL",
+  "name": "Line",
+  "alg": "(R' F R U) (R U' R2 F') R2 U' R' (U R U R')"
+ },
+ {
+  "id": "OLL 56",
+  "set": "OLL",
+  "name": "Line",
+  "alg": "r' U' r (U' R' U R) (U' R' U R) r' U r"
+ },
+ {
+  "id": "OLL 57",
+  "set": "OLL",
+  "name": "Corners done",
+  "alg": "(R U R' U') M' (U R U' r')"
+ },
+ {
+  "id": "Aa perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "x (R' U R') D2 (R U' R') D2 R2 x'"
+ },
+ {
+  "id": "Ab perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "x R2 D2 (R U R') D2 (R U' R) x'"
+ },
+ {
+  "id": "E perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "x' R U' R' D R U R' D' R U R' D R U' R' D' x"
+ },
+ {
+  "id": "F perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R' U' F') (R U R' U') (R' F R2 U') (R' U' R U) (R' U R)"
+ },
+ {
+  "id": "Ga perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "R2 U (R' U R' U') (R U' R2) D U' (R' U R D')"
+ },
+ {
+  "id": "Gb perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(F' U' F) (R2 u R' U) (R U' R u') R2"
+ },
+ {
+  "id": "Gc perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "R2 U' (R U' R U) (R' U R2 D') (U R U' R') D"
+ },
+ {
+  "id": "Gd perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2"
+ },
+ {
+  "id": "H perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(M2 U M2) U2 (M2 U M2)"
+ },
+ {
+  "id": "Ja perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R' U L' U2) (R U' R' U2 R) L"
+ },
+ {
+  "id": "Jb perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R U R' F') (R U R' U') R' F R2 U' R'"
+ },
+ {
+  "id": "Na perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "R U R' U R U R' F' R U R' U' R' F R2 U' R' U2 R U' R'"
+ },
+ {
+  "id": "Nb perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "R' U R U' R' F' U' F R U R' F R' F' R U' R"
+ },
+ {
+  "id": "Ra perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R U' R' U') (R U R D) (R' U' R D') (R' U2 R')"
+ },
+ {
+  "id": "Rb perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R' U2 R U2) R' F (R U R' U') R' F' R2"
+ },
+ {
+  "id": "T perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R U R' U') (R' F R2 U') R' U' (R U R' F')"
+ },
+ {
+  "id": "Ua perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R U' R U) R U (R U' R' U') R2"
+ },
+ {
+  "id": "Ub perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "R2 U (R U R' U') R' U' (R' U R')"
+ },
+ {
+  "id": "V perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(R' U R' U') y (R' F' R2 U') (R' U R' F) R F"
+ },
+ {
+  "id": "Y perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "F (R U' R' U') (R U R' F') (R U R' U') (R' F R F')"
+ },
+ {
+  "id": "Z perm",
+  "set": "PLL",
+  "name": "",
+  "alg": "(M2 U M2 U) (M' U2) (M2 U2 M')"
+ },
+ {
+  "id": "F2L 1",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R U' R')"
+ },
+ {
+  "id": "F2L 2",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R' U' R)"
+ },
+ {
+  "id": "F2L 3",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R U' R' U) y' (R' U' R)"
+ },
+ {
+  "id": "F2L 4",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R U2' R' U) y' (R' U' R)"
+ },
+ {
+  "id": "F2L 5",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R' U R U') (R' U' R)"
+ },
+ {
+  "id": "F2L 6",
+  "set": "F2L",
+  "name": "",
+  "alg": "(U' R U R') U2 (R U' R')"
+ },
+ {
+  "id": "F2L 7",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R U2' R') U2 (R U' R')"
+ },
+ {
+  "id": "F2L 8",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R U2 R') U (R U' R')"
+ },
+ {
+  "id": "F2L 9",
+  "set": "F2L",
+  "name": "",
+  "alg": "U2 (R U R' U) (R U' R')"
+ },
+ {
+  "id": "F2L 10",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R' U R)"
+ },
+ {
+  "id": "F2L 11",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U R')"
+ },
+ {
+  "id": "F2L 12",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R U R' U) (R U R')"
+ },
+ {
+  "id": "F2L 13",
+  "set": "F2L",
+  "name": "",
+  "alg": "R' U2' R2 U R2' U R"
+ },
+ {
+  "id": "F2L 14",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R U' R' U) (R U R')"
+ },
+ {
+  "id": "F2L 15",
+  "set": "F2L",
+  "name": "",
+  "alg": "(U R' U' R) U2' (R' U R)"
+ },
+ {
+  "id": "F2L 16",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R' U2 R) U2' (R' U R)"
+ },
+ {
+  "id": "F2L 17",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R' U2 R) U' (R' U R)"
+ },
+ {
+  "id": "F2L 18",
+  "set": "F2L",
+  "name": "",
+  "alg": "U2 (R' U' R) U' (R' U R)"
+ },
+ {
+  "id": "F2L 19",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R' U R) U2' y (R U R')"
+ },
+ {
+  "id": "F2L 20",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U2 R') U' (R U R')"
+ },
+ {
+  "id": "F2L 21",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R U' R' U') (R U' R' U) (R U' R')"
+ },
+ {
+  "id": "F2L 22",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' F' (R U R' U') R' F R"
+ },
+ {
+  "id": "F2L 23",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R' U) (R U' R')"
+ },
+ {
+  "id": "F2L 24",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R' U' R U) (R' U' R)"
+ },
+ {
+  "id": "F2L 25",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R' U) y' (R' U R)"
+ },
+ {
+  "id": "F2L 26",
+  "set": "F2L",
+  "name": "",
+  "alg": "(U' R U' R') U2 (R U' R')"
+ },
+ {
+  "id": "F2L 27",
+  "set": "F2L",
+  "name": "",
+  "alg": "(U' R U R') U y' (R' U' R)"
+ },
+ {
+  "id": "F2L 28",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R' U') R U R' U2 (R U' R')"
+ },
+ {
+  "id": "F2L 29",
+  "set": "F2L",
+  "name": "",
+  "alg": "(F' U F) U2 (R U R' U) (R U' R')"
+ },
+ {
+  "id": "F2L 30",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R' U2) y' (R' U' R)"
+ },
+ {
+  "id": "F2L 31",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R' U2 R) U (R' U' R)"
+ },
+ {
+  "id": "F2L 32",
+  "set": "F2L",
+  "name": "",
+  "alg": "U' (R' U R U) (R' U R U') (R' U R)"
+ },
+ {
+  "id": "F2L 33",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R U' R') U' (F' U F)"
+ },
+ {
+  "id": "F2L 34",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R' U R U') (R' U R)"
+ },
+ {
+  "id": "F2L 35",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U R' U') (R U R')"
+ },
+ {
+  "id": "F2L 36",
+  "set": "F2L",
+  "name": "",
+  "alg": "(U R U' R') (U R U' R') (U R U' R')"
+ },
+ {
+  "id": "F2L 37",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (R U R') U2 (R U R')"
+ },
+ {
+  "id": "F2L 38",
+  "set": "F2L",
+  "name": "",
+  "alg": "U (F' U' F) U' (R U R')"
+ },
+ {
+  "id": "F2L 39",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R') d (R' U2 R) U2' (R' U R)"
+ },
+ {
+  "id": "F2L 40",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U' R' U) (R U2' R') U (R U' R')"
+ },
+ {
+  "id": "F2L 41",
+  "set": "F2L",
+  "name": "",
+  "alg": "(R U R' U') (R U' R') U2 y' (R' U' R)"
+ }
+]
