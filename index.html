@@ -50,7 +50,7 @@ const $ = id => document.getElementById(id);
 const stage = $("stage"), cam = $("cam"), ui = $("ui"), clipFrame = $("clip"), ctx = ui.getContext("2d");
 const grab = document.createElement("canvas"), gctx = grab.getContext("2d", { willReadFrequently: true });
 const test = new URLSearchParams(location.search).get("test");  // ?test=picture.jpg: use a still picture as the camera
-let py, kc = 1, kpx = 1, source = null, playing = null, stream = null, starting = false;
+let py, kc = 1, kpx = 1, source = null, playing = null, stream = null, starting = false, camFailed = false;
 
 function status(text, frac) { $("status").textContent = text; if (frac != null) $("bar").firstChild.style.width = (frac * 100) + "%"; }
 
@@ -87,13 +87,15 @@ async function startCamera() {
     await cam.play();
     source = { el: cam };
   } catch (e) {
-    status("No camera: " + e.message);
+    camFailed = true;  // don't ask again every frame; try again next time the Coach tab opens
+    if (py) py.globals.get("camera_failed")(String(e.name || e.message));
   }
 }
 
 async function setCamera(on) {  // the camera only runs on the Coach tab
   if (test) { if (on && !source) await startCamera(); return; }
-  if (on && !stream && !starting) {
+  if (!on) camFailed = false;
+  if (on && !stream && !starting && !camFailed) {
     starting = true; await startCamera(); starting = false;
   } else if (!on && stream) {
     stream.getTracks().forEach(tr => tr.stop());
@@ -258,7 +260,7 @@ ui.addEventListener("pointermove", e => {
   if (py.globals.get("drag")(down.acc)) down.acc = 0;
 });
 ui.addEventListener("pointercancel", e => {
-  if (down && down.timer && py) py.globals.get("cancel_hold")();
+  if (down && py) py.globals.get("cancel_hold")();
   down = null;
 });
 ui.addEventListener("pointerup", e => {

@@ -63,7 +63,7 @@ def avg_of(vals):
     if sum(v is None for v in vals) > d:
         return DNF
     keep = sorted(vals, key=lambda v: math.inf if v is None else v)[d:n - d]
-    return round(sum(keep) / len(keep))
+    return round(sum(keep) / len(keep)) if keep else None  # too few to trim: no average yet
 
 
 def average(solves, n):
@@ -380,6 +380,7 @@ def _check():
     twelve = [s(t) for t in (5, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 30)]
     assert average(twelve, 12) == 10000  # drops the 5 and the 30
     assert trim(100) == 5 and trim(25) == 2 and trim(50) == 3
+    assert avg_of([1000]) is None and avg_of([]) is None
     assert mean([]) is None and median([]) is None and best_single([]) is None and stdev([s(3)]) is None
     assert best_avg(five + [s(20)], 5) == 12000
     assert fmt(None) == "-" and fmt(12349) == "12.34" and fmt(62340) == "1:02.34" and fmt(DNF) == DNF

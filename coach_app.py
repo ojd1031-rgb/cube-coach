@@ -27,6 +27,7 @@ GOOD, WARN, ACCENT = (21, 128, 61), (180, 100, 0), (79, 70, 229)
 WHITE, SHADOW = (255, 255, 255), (40, 44, 80)
 ON_CAM, ON_CAM_MUTED, CAM_GOOD = (248, 250, 252), (196, 204, 218), (34, 197, 94)  # over the camera: always light
 PORTRAIT = False  # the phone held upright: a tall canvas (see use_portrait)
+LIVE_Y = 410  # where the big number sits (lower and bigger room upright, see use_portrait)
 PANEL_ZOOM = SHEET_ZOOM = 1.0  # upright, the coach's panel and the Algorithms sheet are drawn bigger to stay readable
 SWATCH = {"white": (244, 244, 238), "yellow": (255, 212, 0), "red": (234, 48, 58),
           "orange": (255, 136, 16), "green": (20, 188, 98), "blue": (38, 110, 255)}
@@ -624,6 +625,21 @@ def wrap(p, words, size, weight, maxw):
         else:
             cur = (cur + " " + w).strip()
     return lines + [cur] if cur else lines
+
+
+def even_wrap(p, words, size, weight, maxw):
+    """Like wrap, but with lines of even length (no single move left alone on the last line)."""
+    lines = wrap(p, words, size, weight, maxw)
+    if len(lines) < 2:
+        return lines
+    lo, hi = maxw / len(lines), maxw
+    for _ in range(14):  # the narrowest width that still needs no more lines
+        mid = (lo + hi) / 2
+        if len(wrap(p, words, size, weight, mid)) <= len(lines):
+            hi = mid
+        else:
+            lo = mid
+    return wrap(p, words, size, weight, hi + 1)
 
 
 def draw_case(p, coach, res, x, y, cell=26):
@@ -1316,6 +1332,23 @@ def hit_test(buttons, x, y, slop=0):
     return best
 
 
+PRESS_SHADE = (24, 24, 48)  # pressed buttons darken a little, like iOS controls
+
+
+def shade_pressed(im, buttons, k, which):
+    """Darken the buttons being pressed (or just used) so a tap is seen. which: [(button name, alpha)]."""
+    which = [(n, a) for n, a in which if n is not None and n in buttons]
+    if not which:
+        return im
+    im = im.copy()
+    d = ImageDraw.Draw(im, "RGBA")
+    for n, a in which:
+        x0, y0, x1, y1 = buttons[n]
+        r = min(28, (y1 - y0) / 2, (x1 - x0) / 2)
+        d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], max(0, round(r * k)), fill=PRESS_SHADE + (a,))
+    return im
+
+
 def steady_text(width, put, cx, s):
     """Lay out s with every digit in the same width cell, so a running time doesn't wiggle as it counts."""
     dw = max(width(c) for c in "0123456789")
@@ -1331,8 +1364,8 @@ TAB_TINT = (232, 231, 252)  # the lit tab: a faint wash of the accent
 
 def use_portrait():
     """The phone held upright: everything is laid out on a tall 900 x 1740 canvas. Call before drawing anything."""
-    global W, H, CAM_BOX, PX, PY, PW, PH, ADV_BTN, VAULT_BTN, BAR, PORTRAIT, PANEL_ZOOM, SHEET_ZOOM
-    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM = True, 1.4, 1.4
+    global W, H, CAM_BOX, PX, PY, PW, PH, ADV_BTN, VAULT_BTN, BAR, PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y
+    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y = True, 1.4, 1.4, 760
     W, H = 900, 1740
     CAM_BOX = (20, 132, 880, 792)          # the camera, 860 x 660
     PX, PY = 20, 884                       # the coach's answer panel, under the camera and its buttons
@@ -1465,7 +1498,8 @@ class Practice:
                    "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0}
         self.sync_msg = "Not set up yet." if not settings.get("sync_key") else "Waiting to sync..."
         self.key, self.base, self.rev = None, None, 0
-        self.flash = None  # (button, until): the button just pressed, lit briefly
+        self.flash = None  # (button, until): the button just used, shaded briefly
+        self.pressed = None  # the button under a finger right now (phone), shaded darker until it lifts
         self._stats = (None, None)
         self.apply_settings()
 
@@ -1804,7 +1838,7 @@ class Practice:
             return self.draw_live(k, t)
         note = self.note if time.time() - self.note_t < 3 else ""
         fl = self.flash if self.flash and time.time() < self.flash[1] else None
-        key = (self.tab, self.store.rev, self.rev, k, note, fl)
+        key = (self.tab, self.store.rev, self.rev, k, note, fl, self.pressed)
         if key == self.key:
             return self.base
         self.key = key
@@ -1823,16 +1857,12 @@ class Practice:
         if self.tab == "Times" and getattr(self, "_grid", None) is not None:
             g, top = self._grid
             im.paste(g.crop((0, top, g.width, min(g.height, top + round((self.grid()[3] - self.grid()[1]) * k)))),
-                     (round(self.grid()[0] * k), round(self.grid()[1] * k)))
+                     (round((self.grid()[0] - 40) * k), round(self.grid()[1] * k)))
         if self.ui["detail"] and self.get(self.ui["detail"]):
             im, b = self.draw_detail(im, k)
         elif self.ui["modal"]:
             im, b = self.draw_modal(im, k)
-        if fl and fl[0] in b:  # the button just pressed lights up for a moment
-            im = im.copy()
-            x0, y0, x1, y1 = b[fl[0]]
-            ImageDraw.Draw(im, "RGBA").rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k],
-                                                         round(min(22, (y1 - y0) / 2) * k), fill=(255, 255, 255, 46))
+        im = shade_pressed(im, b, k, [(fl and fl[0], 26), (self.pressed, 42)])
         self.base, self.buttons = im, b
         return im
 
@@ -1853,13 +1883,19 @@ class Practice:
         else:
             text, col = "0.00", GOOD if ph == "ready" else RED
         f = font(max(8, round((210 if PORTRAIT else 230) * k)), "black")
-        cy = 700 if PORTRAIT else 410
+        cy = LIVE_Y
         steady_text(lambda c: d.textlength(c, font=f),
                     lambda x, c: d.text((x, cy * k), c, font=f, fill=col, anchor="mm"), W / 2 * k, text)
-        if inspecting and ph not in ("ready",):
-            hint = ("Hold your finger down" if self.phone else "Hold space") + " to get ready, let go to start"
-            d.text((W / 2 * k, (cy + 190) * k), hint, font=font(max(6, round((22 if PORTRAIT else 18) * k)), "semi"),
-                   fill=FAINT, anchor="mm")
+        if ph == "ready":
+            hint, hcol = "Let go to start", GOOD
+        elif ph in ("holding", "inspect_hold"):
+            hint, hcol = "Keep holding...", FAINT
+        elif inspecting:
+            hint, hcol = ("Hold your finger down" if self.phone else "Hold space") + " to get ready, let go to start", FAINT
+        else:
+            hint, hcol = ("Tap anywhere to stop" if self.phone else "Any key stops"), FAINT
+        d.text((W / 2 * k, (cy + (190 if PORTRAIT else 180)) * k), hint,
+               font=font(max(6, round((24 if PORTRAIT else 19) * k)), "semi"), fill=hcol, anchor="mm")
         return im
 
     def draw_timer(self, p, b, note):
@@ -1869,7 +1905,7 @@ class Practice:
         p.box((40, 32, 40 + w, 80), 24, CARD)
         p.text((64, 56), label, 18, "bold", TEXT, "lm")
         b["session"] = (40, 32, 40 + w, 80)
-        lines = wrap(p, self.scr, 34, "semi", 1250)
+        lines = even_wrap(p, self.scr, 34, "semi", 1250)
         for i, line in enumerate(lines):
             p.text((W / 2, 120 + i * 48), line, 34, "semi", TEXT, "mm")
         b["newscr"] = (250, 90, W - 250, 150 + 48 * (len(lines) - 1))
@@ -1991,19 +2027,21 @@ class Practice:
             return
         # only the rows that show are drawn, on their own strip, then pasted under the header
         r0, r1 = int(top // (ch + gap)), min(rows, int((top + gh) // (ch + gap)) + 1)
-        g = Pen((gw, (r1 - r0) * (ch + gap) + 4), BG, k)
+        pad = 40
+        g = Pen((gw + 2 * pad, (r1 - r0) * (ch + gap) + 4 + pad), BG, k)
         sel = u["select"] or set()
         for i in range(r0 * cols, min(len(items), r1 * cols)):
             s = items[i]
             r, c = divmod(i, cols)
             x, y = 2 + c * (cw + gap), 2 + (r - r0) * (ch + gap)
             on = s["id"] in sel
-            g.box((x, y, x + cw, y + ch), 16, CARD, outline=ACCENT if on else None, width=3 if on else 1)
+            gx = x + pad
+            g.box((gx, y, gx + cw, y + ch), 16, CARD, outline=ACCENT if on else None, width=3 if on else 1)
             col = WARN if s.get("penalty") == "+2" else RED if s.get("penalty") == "DNF" else TEXT
-            g.text((x + cw / 2, y + ch * .4), tc.fmt_solve(s), tsize, "black", col, "mm")
-            g.text((x + cw / 2, y + ch * .74), when(s["date"]), dsize, "semi", FAINT, "mm")
+            g.text((gx + cw / 2, y + ch * .4), tc.fmt_solve(s), tsize, "black", col, "mm")
+            g.text((gx + cw / 2, y + ch * .74), when(s["date"]), dsize, "semi", FAINT, "mm")
             if s.get("comment"):
-                g.dot(x + cw - 14, y + 14, 4, ACCENT)
+                g.dot(gx + cw - 14, y + 14, 4, ACCENT)
             sy = self.grid()[1] + r * (ch + gap) - top
             vy0, vy1 = max(self.grid()[1], sy), min(self.grid()[3], sy + ch)
             if vy1 > vy0:
@@ -2220,46 +2258,51 @@ class Practice:
     # ---- the phone held upright: the same tabs laid out on a tall 900 x 1740 canvas
 
     def draw_timer_p(self, p, b, note):
+        """Upright timer: the scramble small at the top, the numbers in one slim card at the bottom, and everything
+        between them open, so almost the whole screen takes a finger to start and stop."""
         sess = self.store.session()
-        label = f"3x3  ·  {sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
-        w = p.width(label, 22, "bold") + 56
-        p.box((40, 36, 40 + w, 100), 32, CARD)
-        p.text((68, 68), label, 22, "bold", TEXT, "lm")
-        b["session"] = (40, 36, 40 + w, 100)
-        lines = wrap(p, self.scr, 36, "semi", 770)
-        sh = 96 + 52 * len(lines)
-        p.box((40, 126, W - 40, 126 + sh), 34, CARD)
-        p.text((72, 164), "SCRAMBLE", 17, "bold", FAINT, "lm")
-        p.text((W - 72, 164), "Tap for a new one", 17, "semi", FAINT, "rm")
+        label = f"{sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
+        w = min(p.width(label, 19, "bold") + 48, 520)
+        p.box((40, 30, 40 + w, 86), 28, CARD)
+        p.text((64, 58), label if p.width(label, 19, "bold") + 48 <= 520 else label[:26] + "...", 19, "bold", TEXT, "lm")
+        b["session"] = (40, 30, 40 + w, 86)
+        button(p, b, "newscr", W - 40 - 210, 30, "New scramble", size=19, fill=CARD, h=56, w=210)
+        lines = even_wrap(p, self.scr, 30, "semi", W - 140)
+        sh = 40 + 42 * len(lines)
+        p.box((40, 102, W - 40, 102 + sh), 28, CARD)
         for i, line in enumerate(lines):
-            p.text((72, 216 + i * 52), line, 36, "semi", TEXT, "lm")
-        b["newscr"] = (40, 126, W - 40, 126 + sh)
+            p.text((W / 2, 102 + 20 + 21 + i * 42), line, 30, "semi", TEXT, "mm")
         last = self.get(self.last_id) if self.last_id else None
         if last and last["session"] != self.store.data["current"]:
             last = None
-        steady_text(lambda c: p.width(c, 210, "black"), lambda x, c: p.text((x, 700), c, 210, "black", TEXT, "mm"),
+        steady_text(lambda c: p.width(c, 210, "black"), lambda x, c: p.text((x, LIVE_Y), c, 210, "black", TEXT, "mm"),
                     W / 2, tc.fmt_solve(last) if last else "0.00")
-        if last:
-            x, bw, bh = (W - 3 * 236 - 2 * 20) / 2, 236, 84
+        if last:  # small, so they take little of the open area
+            bw, bh, gap = 172, 64, 16
+            x = (W - 3 * bw - 2 * gap) / 2
             for name, lbl, on in (("+2", "+2", last.get("penalty") == "+2"), ("dnf", "DNF", last.get("penalty") == "DNF"),
                                   ("del", "Delete", False)):
-                p.box((x, 870, x + bw, 870 + bh), bh / 2, ACCENT if on else CARD)
-                p.text((x + bw / 2, 870 + bh / 2), lbl, 26, "bold", WHITE if on else (RED if name == "del" else TEXT), "mm")
-                b[name] = (x, 870, x + bw, 870 + bh)
-                x += bw + 20
-        hint = note or "Hold your finger on the screen until it turns green, let go to start"
-        for i, line in enumerate(wrap(p, hint, 21, "semi", 780)):
-            p.text((W / 2, 1010 + i * 30), line, 21, "semi", TEXT if note else FAINT, "mm")
-        p.box((40, 1100, 440, 1420), 34, CARD)
-        draw_net(p, self.scr, 40 + (400 - 312) / 2, 1100 + (320 - 228) / 2, 24)
-        p.box((460, 1100, W - 40, 1420), 34, CARD)
+                p.box((x, LIVE_Y + 150, x + bw, LIVE_Y + 150 + bh), bh / 2, ACCENT if on else CARD)
+                p.text((x + bw / 2, LIVE_Y + 150 + bh / 2), lbl, 22, "bold",
+                       WHITE if on else (RED if name == "del" else TEXT), "mm")
+                b[name] = (x, LIVE_Y + 150, x + bw, LIVE_Y + 150 + bh)
+                x += bw + gap
+        hint = note or "Hold anywhere until it turns green, then let go"
+        p.text((W / 2, 1440), hint, 19, "semi", TEXT if note else FAINT, "mm")
+        # the numbers: one slim card, not a button, so touching it starts the timer like anywhere else
+        y0, y1 = 1474, 1622
+        p.box((40, y0, W - 40, y1), 28, CARD)
+        draw_net(p, self.scr, 40 + 20, y0 + (y1 - y0 - 138) / 2, 14)
         rows = self.timer_rows()
-        gap = 280 / max(5, len(rows))
-        for i, (a, v) in enumerate(rows):
-            y = 1100 + 20 + gap / 2 + i * gap
-            p.text((492, y), a, 23, "semi", MUTED, "lm")
-            p.text((W - 72, y), v, 27, "bold", TEXT, "rm")
-        b["stats"] = (460, 1100, W - 40, 1420)
+        cx0, cols = 40 + 20 + 192 + 26, 2
+        cwid = (W - 40 - 24 - cx0) / cols
+        for i, (a, v) in enumerate(rows[:6]):
+            c, r = divmod(i, 3)
+            x, y = cx0 + c * cwid, y0 + 30 + r * 44
+            p.text((x, y), a, 18, "semi", MUTED, "lm")
+            p.text((x + cwid - 24, y), v, 22, "bold", TEXT, "rm")
+            if c == 0:
+                p.line([(cx0 + cwid - 6, y0 + 22), (cx0 + cwid - 6, y1 - 22)], LINE, 1.5)
 
     def draw_times_p(self, p, b, k, note):
         u, sess = self.ui, self.store.session()
@@ -2422,7 +2465,7 @@ class Practice:
         m.text((46, 158), when(s["date"], True), 20, "semi", MUTED, "lm")
         m.text((46, 190), self.store.session(s["session"])["name"], 20, "semi", MUTED, "lm")
         m.text((46, 250), "SCRAMBLE", 17, "bold", FAINT, "lm")
-        lines = wrap(m, s["scramble"], 25, "semi", mw - 92)
+        lines = even_wrap(m, s["scramble"], 25, "semi", mw - 92)
         for i, line in enumerate(lines):
             m.text((46, 290 + i * 38), line, 25, "semi", TEXT, "lm")
         y = 290 + len(lines) * 38 + 10
@@ -2464,7 +2507,7 @@ class Practice:
         m.text((42, 118), when(s["date"], True) + "   ·   " + self.store.session(s["session"])["name"], 16, "semi",
                MUTED, "lm")
         m.text((42, 166), "Scramble", 15, "bold", FAINT, "lm")
-        for i, line in enumerate(wrap(m, s["scramble"], 20, "semi", 630)):
+        for i, line in enumerate(even_wrap(m, s["scramble"], 20, "semi", 630)):
             m.text((42, 198 + i * 30), line, 21, "semi", TEXT, "lm")
         m.box((mw - 300, 150, mw - 36, 360), 18, CARD2)
         draw_net(m, s["scramble"], mw - 282, 175, 16)
@@ -2531,7 +2574,7 @@ class Practice:
             mw = W - 60 if PORTRAIT else (1100 if n > 5 else 760)
             mh = min(H - 40, 170 + rows * 50 + 40)
             m = Pen((mw, mh), CARD, k)
-            avg = tc.avg_of(vals) if part else None
+            avg = tc.avg_of(vals) if len(part) == n else None
             m.text((36, 50), f"{'Best' if which == 'best' else 'Current'} ao{n}:  {tc.fmt(avg)}", 28, "black", TEXT,
                    "lm")
             m.text((38, 92), "In the order you did them. The ones in brackets are dropped.", 15, "semi", MUTED, "lm")
@@ -2557,6 +2600,7 @@ class Screen:
         self.dim = False    # set by the window when the picture is dark and nothing has been found lately
         self.track = None   # last face position on screen, kept briefly so the overlay doesn't flicker
         self.cards = {}     # case name -> {"born", "gone"} for fading cases in and out
+        self.pressed = None  # a coach button under a finger (phone) or just clicked (PC, with its end time)
 
     def compose(self, coach, frame, det, now, k=1.0, web=False, t=None):
         """web: the phone version shows the live camera itself under this picture, so the camera card is left
@@ -2710,7 +2754,10 @@ class Screen:
                 d.ellipse([cx - 10, 42 + dy, cx + 10, 62 + dy], fill=col, outline=LINE, width=2)
             else:
                 d.ellipse([cx - 10, 42 + dy, cx + 10, 62 + dy], outline=FAINT, width=2)
-        return im
+        pn = self.pressed
+        if isinstance(pn, tuple) and len(pn) == 2 and isinstance(pn[1], float):  # (name, until) from a PC click
+            pn = pn[0] if time.time() < pn[1] else None
+        return shade_pressed(im, self.buttons, k, [(pn, 42)])
 
     def _update_cards(self, coach, now):
         live = coach.live if coach.mode == "ll" and coach.fresh() else None
@@ -3168,6 +3215,7 @@ def main():
             return
         for name, (bx0, by0, bx1, by1) in list(screen.buttons.items()):
             if bx0 <= x <= bx1 and by0 <= y <= by1:
+                screen.pressed = (name, time.time() + 0.15)
                 if name[0] == "apptab":
                     pr.act(name)
                     run_effects()

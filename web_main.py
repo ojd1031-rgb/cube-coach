@@ -110,8 +110,22 @@ def step(rgba, w, h, k, t=None):
             "effects": take_effects()}
 
 
+def camera_failed(reason):
+    """The phone said no to the camera: say how to allow it, on the coach's panel."""
+    coach.note = ("Cube Coach can't use the camera. Allow it when it asks, or turn it on in Settings > Apps > Safari > "
+                  "Camera, then open the Coach tab again." if "NotAllowed" in reason or "ermission" in reason else
+                  f"The camera didn't start ({reason}). Open the Coach tab again to retry.")
+    coach.panel_rev += 1
+
+
+def unpress():
+    """The finger lifted or slid off: no button is held down any more."""
+    practice.pressed = screen.pressed = None
+
+
 def click(x, y):
     """A tap at (x, y) in layout units: the same buttons as a mouse click on the PC."""
+    unpress()
     if practice.tab != "Coach":
         practice.click(x, y)
         return
@@ -169,18 +183,18 @@ def press(x, y, t):
     """A finger goes down. True if the timer takes it (hold to start, or a stop); False for a tap on a button."""
     tm = practice.timer
     if practice.tab != "Timer":
-        name = practice.hit(x, y) if practice.tab != "Coach" else None
-        if name is not None:
-            practice.flash = (name, time.time() + 0.3)
-            practice.rev += 1
+        if practice.tab == "Coach":
+            if not coach.sheet["open"]:
+                screen.pressed = app.hit_test(screen.buttons, x, y, app.SLOP)
+        else:
+            practice.pressed = practice.hit(x, y)
         return False
     if tm.state == "running":
         practice.press(t)
         return True
     name = practice.hit(x, y)
     if name is not None:
-        practice.flash = (name, time.time() + 0.3)  # light the button under the finger straight away
-        practice.rev += 1
+        practice.pressed = name  # shade the button under the finger straight away, until it lifts
         return False
     if practice.ui["modal"] or practice.ui["detail"]:
         return False
@@ -202,6 +216,7 @@ def lift(dx, dy, t):
 
 def cancel_hold():
     """The phone took the touch away (a call, a system gesture): don't start the timer."""
+    unpress()
     tm = practice.timer
     if tm.state in ("holding", "inspect_hold"):
         tm.state = "idle" if tm.state == "holding" else "inspect"
@@ -231,6 +246,7 @@ def sync_done(gist_id, error):
 
 def drag(dy):
     """A finger drag of dy layout units (up is negative): scrolls the sheet, or the vault a card at a time."""
+    unpress()
     if practice.tab != "Coach":
         practice.scroll(-dy)
         return 1
