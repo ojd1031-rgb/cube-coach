@@ -158,7 +158,7 @@
     root.innerHTML = `<div class="fc-head"><button class="fc-x" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>` +
       `<div class="fc-title"><b></b><span></span></div><button class="fc-vid" aria-label="Watch the video"></button></div>` +
       `<div class="fc-grid"><div class="fc-in"></div></div>` +
-      `<div class="fc-foot"><div class="fc-how"><div class="fc-hand"></div><p></p></div>` +
+      `<div class="fc-foot"><div class="fc-how"><div class="fc-big"></div><div class="fc-say"><div class="fc-hand"></div><p></p></div></div>` +
       `<div class="fc-ctl"><button class="fc-play"></button><label>Slow<input type="range" min="0" max="100" aria-label="Speed"></label><span>Fast</span></div></div>` +
       `<div class="fc-video" hidden><iframe allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button>Back to the cards</button></div>`;
     document.body.appendChild(root);
@@ -208,6 +208,7 @@
     html += `<div class="fc-grp end"><div class="fc-row">${card(k, "✓", "Result")}</div><div class="fc-name">Done</div></div>`;
     el(".fc-in").innerHTML = html;
     cur.cards = [...root.querySelectorAll(".fc-card")];
+    rest();
     root.hidden = false;
     fit();
     document.fonts?.ready.then(() => { if (!root.hidden) fit(); });  // the labels' font can land after the first fit
@@ -219,44 +220,48 @@
     el(".fc-hand").innerHTML = m && started ? handSvg(m.how.hand, m.how.finger) : handSvg("R", "");
     p.innerHTML = done ? "<b>Done.</b> That's where the algorithm leaves the cube." :
       started ? `<b>${esc(m.tok)} · ${esc(m.how.label)}</b> ${esc(m.how.text)}` :
-      "<b>Press Play</b> to watch it turn, or tap any card to start there.";
+      "<b>Press Play</b> to watch the big cube do it, or tap a card to start there.";
     el(".fc-play").textContent = cur.playing ? "Pause" : done ? "Again" : "Play";
   }
-  function paint(k, state, mv, t, arrow) { cur.cards[k].querySelector(".fc-cube").innerHTML = cubeSvg(state, mv, t, arrow); }
-  function settle(k) {  // a card back to its still picture: the cube before its move, with the arrow
-    if (k < cur.moves.length) paint(k, cur.states[k], cur.moves[k].mv, 0, true);
-    cur.cards[k].classList.remove("on");
+  // the player: one bigger cube under the cards does every move; the card for the move playing gets a ring
+  function big(state, mv, t, arrow) { el(".fc-big").innerHTML = cubeSvg(state, mv, t, arrow); }
+  function rest() {  // the player at rest: the cube before the next move, with its arrow (or the result)
+    const k = cur.i, m = cur.moves[k];
+    big(cur.states[Math.min(k, cur.moves.length)], m && m.mv, 0, !!m);
   }
   function play(from) {
-    if (cur.i !== from || cur.i >= cur.moves.length) { settle(Math.min(cur.i, cur.moves.length)); cur.i = from; cur.phase = 0; cur.p = 0; }
-    if (from >= cur.moves.length) { cur.cards[from].classList.add("on"); cur.playing = false; say(); return; }
-    cur.playing = true;
+    if (cur.i !== from || cur.i >= cur.moves.length) {
+      cur.cards[Math.min(cur.i, cur.moves.length)].classList.remove("on");
+      cur.i = from; cur.phase = 0; cur.p = 0;
+    }
     cur.cards[cur.i].classList.add("on");
+    if (from >= cur.moves.length) { cur.playing = false; rest(); say(); return; }
+    cur.playing = true;
     cur.last = performance.now();
     say();
     requestAnimationFrame(tick);
   }
   function pause() { if (cur) { cur.playing = false; say(); } }
   function stop() { if (cur) { cur.playing = false; cur.cards?.forEach(c => c.classList.remove("on")); } }
-  function tick(now) {  // a move turns (phase 0), then its result shows for a moment (phase 1), then the next card
+  function tick(now) {  // a move turns (phase 0), its result shows for a moment (phase 1), then the next move
     if (!cur || !cur.playing || root.hidden) return;
     const turn = 1800 * Math.pow(0.14, speed / 100) * (cur.moves[cur.i].mv.half ? 1.5 : 1);
-    cur.p += Math.min(80, now - cur.last) / (cur.phase === 0 ? turn : turn * 0.55);
+    cur.p += Math.min(80, now - cur.last) / (cur.phase === 0 ? turn : turn * 0.45);
     cur.last = now;
     if (cur.p >= 1) {
       cur.p = 0;
-      if (cur.phase === 0) { cur.phase = 1; paint(cur.i, cur.states[cur.i + 1], null, 0, false); }
+      if (cur.phase === 0) { cur.phase = 1; big(cur.states[cur.i + 1], null, 0, false); }
       else {
-        settle(cur.i);
+        cur.cards[cur.i].classList.remove("on");
         cur.i++; cur.phase = 0;
         cur.cards[cur.i].classList.add("on");
-        if (cur.i >= cur.moves.length) { cur.playing = false; say(); return; }
+        if (cur.i >= cur.moves.length) { cur.playing = false; rest(); say(); return; }
         say();
       }
     }
     if (cur.phase === 0) {
       const mv = cur.moves[cur.i].mv, e = cur.p * cur.p * (3 - 2 * cur.p);
-      paint(cur.i, cur.states[cur.i], mv, mv.t * e, false);
+      big(cur.states[cur.i], mv, mv.t * e, false);
     }
     requestAnimationFrame(tick);
   }

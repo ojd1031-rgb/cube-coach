@@ -77,8 +77,9 @@ Tapping a case on the Coach sheet opens its flashcards (`cards.js`, data `cards.
 - Each card shows the real cube just before its move, yellow on top and green in front, nothing faded, so each card
   starts where the last one ended. An ink arrow runs over the layer that turns; an indigo dot marks where the finger
   pushes.
-- Play turns the cards one after another (the active card gets an ink ring); a tap on a card plays from there; the
-  speed slider runs from 1.8 s down to 0.25 s a turn. The line above it names the finger, with that finger lit.
+- Play runs the whole algorithm on one bigger cube under the cards; the card for the move playing gets an ink ring
+  and a faint indigo tint, the cards themselves stay still. A tap on a card plays from there; the speed slider runs
+  from 1.8 s down to 0.25 s a turn. Beside the cube, the move's finger is named and lit on a hand.
 - The small "▶ m:ss" pill opens the video at that time. Offline it says the video needs internet.
 
 ## Touch
