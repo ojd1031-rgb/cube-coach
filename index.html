@@ -65,7 +65,8 @@ function insets() {
 }
 function screenShape() {  // the layout height that fills this phone exactly, and the room to keep for the home bar
   const { l, r, t, b } = insets(), k0 = (innerWidth - l - r) / W;
-  return { h: Math.round((innerHeight - t) / k0), bottom: Math.max(0, b - 12) / k0 };
+  // the tab bar sits just above the home bar line (about 8 points from the bottom edge), as iPhone apps do
+  return { h: Math.round((innerHeight - t) / k0), bottom: Math.max(0, b - 26) / k0 };
 }
 function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx): the full width, from under the top inset
   // down to the very bottom (the layout itself keeps the tab bar above the home bar)
@@ -74,12 +75,22 @@ function fit() {  // layout units -> CSS pixels (kc) and canvas pixels (kpx): th
   kc = Math.min(aw / W, ah / H);
   kpx = Math.min(1, Math.round(kc * devicePixelRatio * 100) / 100);
   Object.assign(stage.style, { width: W * kc + "px", height: H * kc + "px",
-    left: l + (aw - W * kc) / 2 + "px", top: t + Math.max(0, ah - H * kc) / 2 + "px" });
+    left: l + (aw - W * kc) / 2 + "px", top: t + Math.max(0, ah - H * kc) + "px" });  // any spare room goes on top
   Object.assign(cam.style, { left: CAM[0] * kc + "px", top: CAM[1] * kc + "px", width: (CAM[2] - CAM[0]) * kc + "px",
     height: (CAM[3] - CAM[1]) * kc + "px", borderRadius: 26 * kc + "px" });
 }
-addEventListener("resize", fit);
-addEventListener("orientationchange", () => setTimeout(fit, 300));  // the safe area settles a moment after turning
+let shape = null, reshapeTimer = null;
+function reshape() {  // if the usable screen changed shape since the layout was made, lay out again to fill it
+  if (!py || !shape) { fit(); return; }
+  const now = screenShape();
+  if (Math.abs(now.h - shape.h) > 6 || Math.abs(now.bottom - shape.bottom) > 4) {
+    shape = now;
+    [W, H, ...CAM] = py.globals.get("relayout")(now.h, now.bottom).toJs();
+  }
+  fit();
+}
+addEventListener("resize", () => { clearTimeout(reshapeTimer); reshapeTimer = setTimeout(reshape, 250); fit(); });
+addEventListener("orientationchange", () => setTimeout(reshape, 300));  // the safe area settles a moment after turning
 
 async function startCamera() {
   if (test) {
@@ -319,10 +330,12 @@ async function main() {
     if (text != null) py.FS.writeFile("/app/" + name, text);
   }
   py.FS.chdir("/app");
-  py.FS.writeFile("/app/screen.json", JSON.stringify(screenShape()));  // so the layout matches this phone's shape
+  shape = screenShape();
+  py.FS.writeFile("/app/screen.json", JSON.stringify(shape));  // so the layout matches this phone's shape
   await py.runPythonAsync("import sys; sys.path.insert(0, '/app'); from web_main import *");
   [W, H, ...CAM] = py.runPython("[app.W, app.H, *app.CAM_BOX]").toJs();
   fit();
+  setTimeout(reshape, 800); setTimeout(reshape, 2500);  // the safe area can settle after the first paint
   $("msg").style.display = "none";
   loop();
 }

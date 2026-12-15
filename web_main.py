@@ -137,8 +137,19 @@ def step(rgba, w, h, k, t=None):
         state["coach_key"] = screen.key
     else:
         state["coach_key"] = None
-    return dict(_picture(im, k, band), clip=clip, camera=not coach.sheet["open"], camera_on=True, live=False,
+    return dict(_picture(im, k, band), clip=clip, camera=not coach.sheet["open"], camera_on=not coach.sheet["open"],
+                live=False,
                 saved=_rev[0], effects=take_effects())
+
+
+def relayout(h, bottom):
+    """The phone's usable screen changed shape (it settles a moment after opening, or after turning): lay out again
+    to fit it exactly, and forget every picture drawn for the old shape."""
+    app.use_portrait(h, bottom)
+    practice.key = practice._strip = screen.key = None
+    screen._tb = None
+    state["shown"] = state["coach_key"] = None
+    return [app.W, app.H, *app.CAM_BOX]
 
 
 def camera_failed(reason):
@@ -224,7 +235,8 @@ def press(x, y, t):
         practice.press(t)
         return True
     name = practice.hit(x, y)
-    if name is not None:
+    state["on_scramble"] = name == "scramble"  # the scramble isn't a button: holding there starts the timer too
+    if name is not None and name != "scramble":
         practice.pressed = name  # shade the button under the finger straight away, until it lifts
         return False
     if practice.ui["modal"] or practice.ui["detail"]:
@@ -240,9 +252,12 @@ def lift(dx, dy, t):
     if tm.state in ("holding", "inspect_hold") and far:
         tm.state = "idle" if tm.state == "holding" else "inspect"
         horizontal = abs(dx) > abs(dy)
-        practice.swipe(("left" if dx < 0 else "right") if horizontal else ("down" if dy > 0 else None))
+        practice.swipe(("left" if dx < 0 else "right") if horizontal else ("down" if dy > 0 else "up"))
     else:
+        quick_tap = tm.state == "holding" and tm.phase(t) != "ready" and max(abs(dx), abs(dy)) < 30
         practice.release(t)
+        if quick_tap and state.get("on_scramble"):
+            practice.tap_scramble(t)
 
 
 def cancel_hold():

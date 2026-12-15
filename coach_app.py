@@ -28,8 +28,10 @@ WHITE, SHADOW = (255, 255, 255), (40, 44, 80)
 ON_CAM, ON_CAM_MUTED, CAM_GOOD = (248, 250, 252), (196, 204, 218), (34, 197, 94)  # over the camera: always light
 PORTRAIT = False  # the phone held upright: a tall canvas (see use_portrait)
 LIVE_Y = 410  # where the big number sits (lower and bigger room upright, see use_portrait)
-CB = 812  # upright: where the content ends, just above the tab bar (set by use_portrait from the phone's height)
-PANEL_ZOOM = SHEET_ZOOM = 1.0  # upright, the coach's panel and the Algorithms sheet are drawn bigger to stay readable
+CB = 800  # where the content ends, just above the tab bar (upright, use_portrait sets it from the phone's height)
+PANEL_ZOOM, SHEET_ZOOM = 1.12, 1.2  # the coach's panel and the Algorithms sheet are drawn this much bigger (more
+                                    # upright on the phone, see use_portrait), so their text is easy to read
+PW, PH = round(PW / PANEL_ZOOM), round(PH / PANEL_ZOOM)  # the panel in its own (zoomed) units
 SWATCH = {"white": (244, 244, 238), "yellow": (255, 212, 0), "red": (234, 48, 58),
           "orange": (255, 136, 16), "green": (20, 188, 98), "blue": (38, 110, 255)}
 OFF = (214, 216, 224)  # a sticker that isn't the top colour, in OLL pictures
@@ -501,6 +503,54 @@ class Coach:
 
 
 # ---------------- drawing ----------------
+@functools.lru_cache(4096)
+def _rr(w, h, r):
+    """A smooth-edged rounded-rectangle mask, w x h pixels, corner radius r (cached: most shapes repeat)."""
+    return Image.new("L", (w, h), 255) if r <= 0 else rounded_mask((w, h), r)
+
+
+@functools.lru_cache(4096)
+def _ring(w, h, r, lw):
+    """The outline of _rr(w, h, r), lw pixels thick."""
+    m = _rr(w, h, r).copy()
+    iw, ih = w - 2 * lw, h - 2 * lw
+    if iw > 0 and ih > 0:
+        m.paste(0, (lw, lw, lw + iw, lw + ih), _rr(iw, ih, max(0, r - lw)))
+    return m
+
+
+def _col(im, c):
+    return tuple(c) + (255,) if im.mode == "RGBA" and len(c) == 3 else tuple(c)
+
+
+def aa_round(im, x0, y0, x1, y1, r, fill=None, outline=None, lw=1):
+    """A rounded rectangle (or, square with r = half, a circle) with smooth edges, in pixels."""
+    x0, y0, x1, y1 = round(x0), round(y0), round(x1), round(y1)
+    w, h = x1 - x0, y1 - y0
+    if w <= 0 or h <= 0:
+        return
+    r = max(0, min(round(r), w // 2, h // 2))
+    if fill is not None:
+        im.paste(_col(im, fill), (x0, y0, x1, y1), _rr(w, h, r))
+    if outline is not None:
+        im.paste(_col(im, outline), (x0, y0, x1, y1), _ring(w, h, r, max(1, round(lw))))
+
+
+def aa_shape(im, pts, color, draw, ss=3):
+    """Lines and polygons with smooth edges: drawn 3x bigger on a mask round their points, shrunk, then the colour
+    laid through it. draw(d, pts) does the drawing on the mask, with pts already moved and scaled."""
+    pad = 8
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, y0 = int(math.floor(min(xs))) - pad, int(math.floor(min(ys))) - pad
+    x1, y1 = int(math.ceil(max(xs))) + pad, int(math.ceil(max(ys))) + pad
+    w, h = x1 - x0, y1 - y0
+    if w <= 0 or h <= 0:
+        return
+    m = Image.new("L", (w * ss, h * ss), 0)
+    draw(ImageDraw.Draw(m), [((x - x0) * ss, (y - y0) * ss) for x, y in pts], ss)
+    im.paste(_col(im, color), (x0, y0, x1, y1), m.resize((w, h), Image.BOX))
+
+
 def rounded_mask(size, radius, scale=3):
     m = Image.new("L", (size[0] * scale, size[1] * scale), 0)
     ImageDraw.Draw(m).rounded_rectangle([0, 0, m.width - 1, m.height - 1], radius * scale, fill=255)
@@ -512,8 +562,8 @@ def cam_mask(size, k):
     return rounded_mask(size, round(26 * k))
 
 
-SUPER = 2  # Pen draws this many times bigger and shrinks, for smooth edges; the phone uses 1 (its screen is dense
-           # enough, and shrinking big pictures is the slowest thing Pillow does there)
+SUPER = 1  # Pen draws at the final size: text comes out sharp (drawing big and shrinking made it soft); shapes get
+           # smooth edges from the cached masks below instead
 
 
 @functools.lru_cache(512)
@@ -546,10 +596,8 @@ class Pen:
                 self.shadow(b, r)
             if outline is None:
                 outline, width = LINE, 1
-        x0, y0, x1, y1 = (round(v * self.S) for v in b)
-        rp = max(0, min(round(r * self.S), (x1 - x0) // 2, (y1 - y0) // 2))  # tiny shapes at small sizes: keep it legal
-        self.d.rounded_rectangle([x0, y0, max(x0, x1), max(y0, y1)], rp, fill=fill, outline=outline,
-                                 width=self._w(width))
+        S = self.S
+        aa_round(self.im, b[0] * S, b[1] * S, b[2] * S, b[3] * S, r * S, fill, outline, self._w(width))
 
     def shadow(self, b, r, lift=8, blur=16, strength=38):
         """A soft drop shadow under a card, worked out at a quarter size so it stays cheap on the phone."""
@@ -560,8 +608,8 @@ class Pen:
         self.im.paste(SHADOW, (x0 - pad, y0 - pad, x0 - pad + m.width, y0 - pad + m.height), m)
 
     def dot(self, x, y, r, fill, outline=None, width=1):
-        self.d.ellipse([(x - r) * self.S, (y - r) * self.S, (x + r) * self.S, (y + r) * self.S], fill=fill,
-                       outline=outline, width=self._w(width))
+        S = self.S
+        aa_round(self.im, (x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S, r * S, fill, outline, self._w(width))
 
     def text(self, xy, s, size, weight="regular", fill=TEXT, anchor="la"):
         self.d.text((xy[0] * self.S, xy[1] * self.S), s, font=font(round(size * self.S), weight), fill=fill,
@@ -571,10 +619,12 @@ class Pen:
         return self.d.textlength(s, font=font(round(size * self.S), weight)) / self.S
 
     def poly(self, pts, fill):
-        self.d.polygon([(x * self.S, y * self.S) for x, y in pts], fill=fill)
+        aa_shape(self.im, [(x * self.S, y * self.S) for x, y in pts], fill, lambda d, q, ss: d.polygon(q, fill=255))
 
     def line(self, pts, fill, width):
-        self.d.line([(x * self.S, y * self.S) for x, y in pts], fill=fill, width=self._w(width), joint="curve")
+        w = width * self.S
+        aa_shape(self.im, [(x * self.S, y * self.S) for x, y in pts], fill,
+                 lambda d, q, ss: d.line(q, fill=255, width=max(1, round(w * ss)), joint="curve"))
 
     def done(self):
         size = (round(self.size[0] * self.k), round(self.size[1] * self.k))
@@ -588,7 +638,7 @@ class SDraw:
     """ImageDraw that takes layout units and draws them k times bigger (fonts and line widths too)."""
 
     def __init__(self, img, k, size):
-        self.d, self.k, self.size = ImageDraw.Draw(img), k, size
+        self.d, self.k, self.size, self.im = ImageDraw.Draw(img), k, size, img
 
     def _xy(self, v):
         if len(v) and isinstance(v[0], (tuple, list, np.ndarray)):
@@ -609,10 +659,17 @@ class SDraw:
         return kw
 
     def rounded_rectangle(self, box, radius, **kw):
-        self.d.rounded_rectangle(self._xy(box), round(radius * self.k), **self._kw(kw))
+        x0, y0, x1, y1 = self._xy(box)
+        aa_round(self.im, x0, y0, x1, y1, radius * self.k, kw.get("fill"), kw.get("outline"),
+                 max(1, kw.get("width", 1) * self.k))
 
     def ellipse(self, box, **kw):
-        self.d.ellipse(self._xy(box), **self._kw(kw))
+        x0, y0, x1, y1 = self._xy(box)
+        if abs((x1 - x0) - (y1 - y0)) < 1:  # a circle: smooth edges
+            aa_round(self.im, x0, y0, x1, y1, (x1 - x0) / 2, kw.get("fill"), kw.get("outline"),
+                     max(1, kw.get("width", 1) * self.k))
+        else:
+            self.d.ellipse([x0, y0, x1, y1], **self._kw(kw))
 
     def rectangle(self, box, **kw):
         self.d.rectangle(self._xy(box), **self._kw(kw))
@@ -1186,12 +1243,14 @@ def sheet_page(tab, k, mastered=frozenset()):
     return im, [(sec, y) for sec, y in heads], total, [(c[0], c[1], c[2], c[3], c[4]) for c in cards], pills
 
 
-def draw_sheet(coach, k):
-    """The algorithm sheet: fills the window; returns the picture and its clickable areas."""
+def draw_sheet(coach, k, foot=0):
+    """The algorithm sheet: fills the window above the tab bar (foot units high); returns the picture and its
+    clickable areas. It is the Coach tab's first screen; its corner button opens the camera."""
     tab = coach.sheet["tab"]
     mastered = frozenset(n.split("|", 1)[1] for n in coach.settings.get("mastered", []) if n.startswith(tab + "|"))
     page, heads, total, cards, pills = sheet_page(tab, k, mastered)
-    view_h = H - SHEET_HEAD - 16
+    view_h = H - SHEET_HEAD - 16 - foot
+    vb = H - foot  # the bottom of the visible part
     coach.sheet["max"] = max(0, total - view_h)
     coach.sheet["scroll"] = max(0, min(coach.sheet["scroll"], coach.sheet["max"]))
     im = Image.new("RGB", (round(W * k), round(H * k)), BG)
@@ -1215,10 +1274,14 @@ def draw_sheet(coach, k):
         buttons[("tab", t)] = (x, 64, x + w, 100)
         x += w + 8
     x += 18
-    head.text((x, 82), "Jump to", 14, "semi", FAINT, "lm")
+    if W < 1000:
+        heads_ = []  # upright there's no room for the jump links: scrolling reaches every section
+    else:
+        heads_ = heads
+        head.text((x, 82), "Jump to", 14, "semi", FAINT, "lm")
     x += head.width("Jump to", 14, "semi") + 10
     yy = 64
-    for sec, y in heads:
+    for sec, y in heads_:
         w = head.width(sec.replace("  ·  ", "   "), 13, "semi") + 22
         if x + w > W - 24:
             x, yy = x - 0, yy  # out of room: the rest are reached by scrolling
@@ -1227,10 +1290,11 @@ def draw_sheet(coach, k):
         head.text((x + w / 2, yy + 18), sec.replace("  ·  ", "   "), 13, "semi", MUTED, "mm")
         buttons[("jump", y)] = (x, yy + 6, x + w, yy + 30)
         x += w + 6
-    cw = head.width("Close  Esc", 15, "bold") + 32
-    head.box((W - 24 - cw, 16, W - 24, 52), 18, CARD2)
-    head.text((W - 24 - cw / 2, 34), "Close  Esc", 15, "bold", TEXT, "mm")
-    buttons["sheet"] = (W - 24 - cw, 16, W - 24, 52)
+    cw = head.width("Camera", 16, "bold") + 64
+    head.box((W - 24 - cw, 12, W - 24, 56), 22, ACCENT)
+    draw_icon(head, "Coach", W - 24 - cw + 26, 34, 22, WHITE, 2)
+    head.text((W - 24 - cw + 42, 34), "Camera", 16, "bold", WHITE, "lm")
+    buttons["sheet"] = (W - 24 - cw, 12, W - 24, 56)
     if coach.sheet["max"]:
         frac = coach.sheet["scroll"] / coach.sheet["max"]
         th = max(40, view_h * view_h / total)
@@ -1242,15 +1306,15 @@ def draw_sheet(coach, k):
     for e, x, y, w, h in cards:
         y0 = y - coach.sheet["scroll"] + SHEET_HEAD
         cx0, cy0, cx1, cy1 = check_rect(24 + x, y0, w)
-        if cy0 >= SHEET_HEAD and cy1 <= H:  # the tick box comes first so a click on it doesn't open the video
+        if cy0 >= SHEET_HEAD and cy1 <= vb:  # the tick box comes first so a click on it doesn't open the video
             buttons[("master", SHEET.index(e))] = (cx0 - 6, cy0 - 6, cx1 + 6, cy1 + 6)
     for e, x, y, w, h in cards:
         y0 = y - coach.sheet["scroll"] + SHEET_HEAD
-        if e.get("video") and y0 + h > SHEET_HEAD and y0 < H:
-            buttons[("clip", SHEET.index(e))] = (24 + x, max(SHEET_HEAD, y0), 24 + x + w, min(H, y0 + h))
+        if e.get("video") and y0 + h > SHEET_HEAD and y0 < vb:
+            buttons[("clip", SHEET.index(e))] = (24 + x, max(SHEET_HEAD, y0), 24 + x + w, min(vb, y0 + h))
     for key, x0, y0, x1, y1 in pills:
         y0, y1 = y0 - coach.sheet["scroll"] + SHEET_HEAD, y1 - coach.sheet["scroll"] + SHEET_HEAD
-        if y0 >= SHEET_HEAD and y1 <= H:
+        if y0 >= SHEET_HEAD and y1 <= vb:
             buttons[("puzzles", key)] = (24 + x0, y0, 24 + x1, y1)
     if coach.sheet.get("puzzles"):
         return draw_puzzles(im, coach.sheet["puzzles"], k)
@@ -1341,7 +1405,7 @@ def draw_puzzles(im, key, k):
 
 APP_TABS = ("Timer", "Times", "Stats", "Sessions", "Coach")
 RED = (234, 48, 58)
-BAR = (570, 822, 1230, 898)  # the tab bar at the bottom of every tab but the coach
+BAR = (550, 814, 1250, 898)  # the tab bar at the bottom of every tab but the coach
 NET_COL = {"U": SWATCH["white"], "R": SWATCH["red"], "F": SWATCH["green"], "D": SWATCH["yellow"],
            "L": SWATCH["orange"], "B": SWATCH["blue"]}
 SORTS = ("Newest", "Oldest", "Fastest", "Slowest")
@@ -1418,7 +1482,7 @@ def use_portrait(h=1740, bottom=0):
     shape so the screen is filled top to bottom. bottom: layout units kept free under the tab bar for the home bar.
     Call before drawing anything."""
     global W, H, CAM_BOX, PX, PY, PW, PH, ADV_BTN, VAULT_BTN, BAR, PORTRAIT, PANEL_ZOOM, SHEET_ZOOM, LIVE_Y, CB
-    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM = True, 1.4, 1.4
+    PORTRAIT, PANEL_ZOOM, SHEET_ZOOM = True, 1.5, 1.6
     W, H = 900, max(1500, round(h))
     end = H - max(0, bottom)               # the lowest point anything is drawn: just above the home bar
     BAR = (40, end - 100, 860, end - 6)
@@ -1551,7 +1615,7 @@ class Practice:
         self.note, self.note_t = "", 0.0
         self.last_id = None
         self.ui = {"sort": "Newest", "filter": "All", "search": "", "select": None, "scroll": 0, "max": 0,
-                   "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0}
+                   "detail": None, "modal": None, "confirm": None, "target": None, "sscroll": 0, "bar": None}
         self.sync_msg = "Not set up yet." if not settings.get("sync_key") else "Waiting to sync..."
         self.key, self.base, self.rev = None, None, 0
         self._ckey = self._skey = self._grid_args = self._strip = None  # caches for draw()
@@ -1607,6 +1671,8 @@ class Practice:
 
     def press(self, t):
         """Space down, or a finger down on the timer."""
+        if self.ui["bar"] and self.timer.state == "idle":
+            self.ui["bar"] = None
         res = self.timer.press(t)
         if res:
             self.finish(res)
@@ -1632,12 +1698,18 @@ class Practice:
             return
         if self.tab != "Timer":
             return
-        if key == "space":
+        if key in ("return", "kp_enter") and self.ui["bar"] == "delete":
+            self.act(("bar", "delete"))
+        elif key == "space":
             self.press(t)
         elif key == "n":
             self.act("newscr")
-        elif key == "z" and ctrl:
-            self.act("del")
+        elif key in ("delete", "backspace") or (key == "z" and ctrl):
+            self.act("askdel")
+        elif key in ("p", "down"):
+            self.act("askpen")
+        elif key == "up":
+            self.act("showlast")
         elif key == "2":
             self.act("+2")
         elif key == "d" and shift:
@@ -1649,7 +1721,9 @@ class Practice:
 
     def back(self):
         """Esc or the phone's back gesture: close the top thing. False if nothing was open."""
-        if self.ui["detail"]:
+        if self.ui["bar"]:
+            self.ui["bar"] = None
+        elif self.ui["detail"]:
             self.ui["detail"] = None
         elif self.ui["modal"]:
             self.ui["modal"] = None
@@ -1679,7 +1753,7 @@ class Practice:
 
     def grid(self):
         """The scrolling part of the Times tab."""
-        return (40, 300, W - 40, CB) if PORTRAIT else (40, 150, W - 40, 812)
+        return (40, 300, W - 40, CB) if PORTRAIT else (40, 176, W - 40, CB)
 
     def tap_h(self):
         """Button height: taller on the phone, where the whole layout is shrunk to fit the screen."""
@@ -1693,10 +1767,19 @@ class Practice:
             self.back()
 
     def swipe(self, direction):
-        """Phone gestures on the timer, as CubeTime: left deletes, right new scramble, down cycles the penalty."""
+        """Phone gestures on the timer: left asks to delete the last solve, down offers +2 / DNF, right gives a new
+        scramble, up opens the last solve's card."""
         if self.tab != "Timer" or self.ui["modal"]:
             return
-        self.act({"left": "del", "right": "newscr", "down": "cycle"}.get(direction))
+        self.act({"left": "askdel", "right": "newscr", "down": "askpen", "up": "showlast"}.get(direction))
+
+    def tap_scramble(self, t):
+        """A quick tap on the scramble (phone): two within 0.4 s make a new one."""
+        if t - getattr(self, "_scr_tap", -1e9) < 400:
+            self._scr_tap = -1e9
+            self.act("newscr")
+        else:
+            self._scr_tap = t
 
     def act(self, name):
         u, st = self.ui, self.store
@@ -1706,13 +1789,30 @@ class Practice:
             return
         if isinstance(name, tuple) and name[0] == "apptab":
             self.tab = name[1]
-            u.update(detail=None, modal=None, select=None, confirm=None)
+            u.update(detail=None, modal=None, select=None, confirm=None, bar=None)
             if name[1] == "Coach":
                 self.effects.append(("coach",))
             return
         last = self.get(self.last_id) if self.last_id else None
         if name == "newscr":
             self.scr = tc.scramble()
+        elif name == "scramble":
+            pass  # one tap on the scramble does nothing: a double tap (double-click) makes a new one
+        elif name in ("askdel", "askpen") and self.last_solve():
+            u["bar"] = "delete" if name == "askdel" else "penalty"
+        elif name == "showlast" and self.last_solve():
+            u["detail"] = self.last_id
+        elif isinstance(name, tuple) and name[0] == "bar":
+            u["bar"] = None
+            last = self.last_solve()
+            if last and name[1] == "delete":
+                st.delete(last["id"])
+                self.last_id, self.timer.last = None, None
+                self.say(f"Deleted {tc.fmt_solve(last)}")
+                self.effects.append(("sync_soon",))
+            elif last and name[1] in ("ok", "+2", "dnf"):
+                st.set(last["id"], penalty={"ok": "", "+2": "+2", "dnf": "DNF"}[name[1]])
+                self.effects.append(("sync_soon",))
         elif name in ("+2", "dnf", "cycle", "del") and last:
             if name == "del":
                 st.delete(last["id"])
@@ -1910,7 +2010,7 @@ class Practice:
                 (self.draw_stats_p if PORTRAIT else self.draw_stats)(p, b)
             else:
                 (self.draw_sessions_p if PORTRAIT else self.draw_sessions)(p, b, note)
-            b.update(draw_tabbar(p, self.tab, BAR, 18 if PORTRAIT else 13))
+            b.update(draw_tabbar(p, self.tab, BAR, 19 if PORTRAIT else 15))
             self._head, self._head_b = p.done(), b
         ckey = (key, self.ui["scroll"] if self._grid_args else None)
         if ckey != self._ckey:  # scrolling only redoes this part: the grid strip is reused while it covers the view
@@ -1962,46 +2062,68 @@ class Practice:
                font=font(max(6, round((24 if PORTRAIT else 19) * k)), "semi"), fill=hcol, anchor="mm")
         return im
 
-    def draw_timer(self, p, b, note):
-        st, sess = self.store, self.store.session()
-        label = f"3x3  ·  {sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
-        w = p.width(label, 18, "bold") + 48
-        p.box((40, 32, 40 + w, 80), 24, CARD)
-        p.text((64, 56), label, 18, "bold", TEXT, "lm")
-        b["session"] = (40, 32, 40 + w, 80)
-        lines = even_wrap(p, self.scr, 34, "semi", 1250)
-        for i, line in enumerate(lines):
-            p.text((W / 2, 120 + i * 48), line, 34, "semi", TEXT, "mm")
-        b["newscr"] = (250, 90, W - 250, 150 + 48 * (len(lines) - 1))
-        p.text((W / 2, 150 + 48 * (len(lines) - 1) + 26),
-               "Tap the scramble for a new one" if self.phone else "Click the scramble or press N for a new one",
-               14, "semi", FAINT, "mm")
+    def last_solve(self):
+        """The solve just done, if it's still there and in this session."""
         last = self.get(self.last_id) if self.last_id else None
-        if last and last["session"] != self.store.data["current"]:
-            last = None
-        steady_text(lambda c: p.width(c, 230, "black"), lambda x, c: p.text((x, 410), c, 230, "black", TEXT, "mm"),
+        return last if last and last["session"] == self.store.data["current"] else None
+
+    def timer_hint(self, note):
+        if note:
+            return note
+        if self.last_solve():
+            return ("Swipe down for +2 or DNF, left to delete" if self.phone else
+                    "P for +2 or DNF   ·   Delete to remove   ·   double-click the scramble for a new one")
+        return ("Hold anywhere until it turns green, then let go" if self.phone else
+                "Hold space until it turns green, then let go")
+
+    def draw_bar(self, p, b, cx, y, w):
+        """The small bar a swipe (or key) asks for: confirm a delete, or pick a penalty. Centred on cx, top at y."""
+        last, kind = self.last_solve(), self.ui["bar"]
+        if not last or not kind:
+            return
+        h, bh = (116, 76) if PORTRAIT else (92, 58)
+        fs = 24 if PORTRAIT else 20
+        x0 = cx - w / 2
+        p.box((x0, y, x0 + w, y + h), 30, CARD)
+        if kind == "delete":
+            p.text((x0 + 30, y + h / 2), f"Delete {tc.fmt_solve(last)}?", fs + 2, "bold", TEXT, "lm")
+            bw = 150 if PORTRAIT else 130
+            button(p, b, ("bar", "delete"), x0 + w - 20 - bw, y + (h - bh) / 2, "Delete", size=fs, fill=RED, w=bw, h=bh)
+            button(p, b, ("bar", "cancel"), x0 + w - 20 - 2 * bw - 14, y + (h - bh) / 2, "Cancel", size=fs, w=bw, h=bh)
+        else:
+            p.text((x0 + 30, y + h / 2), tc.fmt_solve(last), fs + 2, "bold", TEXT, "lm")
+            cur = {"": "OK", "+2": "+2", "DNF": "DNF"}.get(last.get("penalty", ""), "OK")
+            sw = 130 if PORTRAIT else 110
+            bb, _ = segmented(p, x0 + w - 20 - 3 * sw, y + (h - bh) / 2, ("OK", "+2", "DNF"), cur, h=bh, size=fs, w=sw,
+                              key="bar")
+            b.update({("bar", n[1].lower()): v for n, v in bb.items()})
+
+    def draw_timer(self, p, b, note):
+        sess = self.store.session()
+        label = sess["name"] + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
+        w = p.width(label, 22, "bold") + 56
+        p.box((40, 30, 40 + w, 88), 29, CARD)
+        p.text((68, 59), label, 22, "bold", TEXT, "lm")
+        b["session"] = (40, 30, 40 + w, 88)
+        lines = even_wrap(p, self.scr, 38, "semi", 1300)
+        for i, line in enumerate(lines):
+            p.text((W / 2, 140 + i * 52), line, 38, "semi", TEXT, "mm")
+        b["scramble"] = (220, 108, W - 220, 172 + 52 * (len(lines) - 1))
+        last = self.last_solve()
+        steady_text(lambda c: p.width(c, 240, "black"), lambda x, c: p.text((x, LIVE_Y), c, 240, "black", TEXT, "mm"),
                     W / 2, tc.fmt_solve(last) if last else "0.00")
-        if last:
-            bh = 64 if self.phone else 50
-            x = W / 2 - 222
-            for name, lbl, on in (("+2", "+2", last.get("penalty") == "+2"), ("dnf", "DNF", last.get("penalty") == "DNF"),
-                                  ("del", "Delete", False)):
-                p.box((x, 540, x + 140, 540 + bh), bh / 2, ACCENT if on else CARD2)
-                p.text((x + 70, 540 + bh / 2), lbl, 19 if not self.phone else 22, "bold", BG if on else TEXT, "mm")
-                b[name] = (x, 540, x + 140, 540 + bh)
-                x += 152
-        hint = note or ("Hold your finger on the screen until it turns green, let go to start" if self.phone
-                        else "Hold space until it turns green, let go to start")
-        p.text((W / 2, 640 if self.phone else 625), hint, 17, "semi", TEXT if note else FAINT, "mm")
-        p.box((40, 600, 316, 812), 22, CARD)
-        draw_net(p, self.scr, 64, 623)
+        self.draw_bar(p, b, W / 2, 548, 720)
+        p.text((W / 2, 690), self.timer_hint(note), 20, "semi", TEXT if note else FAINT, "mm")
+        p.box((40, 578, 330, CB), 26, CARD)
+        draw_net(p, self.scr, 40 + (290 - 240) / 2, 578 + (CB - 578 - 174) / 2, 18)
         rows = self.timer_rows()
-        p.box((W - 360, 600, W - 40, 812), 22, CARD)
+        p.box((W - 400, 578, W - 40, CB), 26, CARD)
+        gap = (CB - 578 - 22) / max(5, len(rows))
         for i, (a, v) in enumerate(rows):
-            y = 632 + i * 36
-            p.text((W - 332, y), a, 19, "semi", MUTED, "lm")
-            p.text((W - 68, y), v, 21, "bold", TEXT, "rm")
-        b["stats"] = (W - 360, 600, W - 40, 812)
+            y = 578 + 11 + gap / 2 + i * gap
+            p.text((W - 370, y), a, 22, "semi", MUTED, "lm")
+            p.text((W - 70, y), v, 25, "bold", TEXT, "rm")
+        b["stats"] = (W - 400, 578, W - 40, CB)
 
     def timer_rows(self):
         """The few numbers under the timer: averages, or the round in a comp sim."""
@@ -2045,33 +2167,33 @@ class Practice:
     def draw_times(self, p, b, k, note):
         u, sess = self.ui, self.store.session()
         items = self.filtered()
-        p.text((40, 52), "Times", 34, "black", TEXT, "lm")
-        p.text((40 + p.width("Times", 34, "black") + 22, 54),
-               note or f"{sess['name']}  ·  {len(self.solves())} solves", 18, "semi", TEXT if note else MUTED, "lm")
-        ch_ = 50 if self.phone else 40
+        p.text((40, 56), "Times", 42, "black", TEXT, "lm")
+        p.text((40 + p.width("Times", 42, "black") + 24, 60),
+               note or f"{sess['name']}  ·  {len(self.solves())} solves", 21, "semi", TEXT if note else MUTED, "lm")
+        h, fs = 54, 18
         if u["select"] is None:
-            bb, x = segmented(p, 40, 92, SORTS, u["sort"], key="sort", h=ch_)
+            bb, x = segmented(p, 40, 104, SORTS, u["sort"], key="sort", h=h, size=fs)
             b.update(bb)
-            bb, x = segmented(p, x + 20, 92, FILTERS, u["filter"], key="filter", h=ch_)
+            bb, x = segmented(p, x + 20, 104, FILTERS, u["filter"], key="filter", h=h, size=fs)
             b.update(bb)
             label = f'Notes with "{u["search"]}"' if u["search"] else "Search notes"
-            x = button(p, b, "search", x + 20, 92, label, fill=CARD, h=ch_)
+            x = button(p, b, "search", x + 20, 104, label, size=fs, fill=CARD, h=h)
             if u["search"]:
-                button(p, b, "clearsearch", x + 8, 92, "Clear", fill=CARD, h=ch_)
-            button(p, b, "select", W - 40 - 110, 92, "Select", fill=CARD, w=110, h=ch_)
+                button(p, b, "clearsearch", x + 10, 104, "Clear", size=fs, fill=CARD, h=h)
+            button(p, b, "select", W - 40 - 130, 104, "Select", size=fs, fill=CARD, w=130, h=h)
         else:
             n = len(u["select"])
-            p.text((40, 112), f"{n} selected" if n else "Tap times to select them", 19, "bold", TEXT, "lm")
+            p.text((40, 131), f"{n} selected" if n else "Click times to select them", 22, "bold", TEXT, "lm")
             x = W - 40
             for name, lbl in reversed((("delete", "Delete"), ("+2", "+2"), ("dnf", "DNF"), ("ok", "OK"),
                                        ("move", "Move to..."))):
-                w = p.width(lbl, 15, "bold") + 36
+                w = p.width(lbl, fs, "bold") + 40
                 x -= w
                 if n:
-                    button(p, b, ("bulk", name), x, 92, lbl, fill=CARD2 if name != "delete" else RED, w=w, h=ch_)
-                x -= 10
-            button(p, b, "select", x - 100, 92, "Done", fill=ACCENT, fg=BG, w=100, h=ch_)
-        self.times_grid(p, b, k, items, 10, 84, 24, 12)
+                    button(p, b, ("bulk", name), x, 104, lbl, size=fs, fill=CARD2 if name != "delete" else RED, w=w, h=h)
+                x -= 12
+            button(p, b, "select", x - 120, 104, "Done", size=fs, fill=ACCENT, fg=WHITE, w=120, h=h)
+        self.times_grid(p, b, k, items, 7, 118, 32, 16)
 
     def times_grid(self, p, b, k, items, cols, ch, tsize, dsize):
         """The solves as a scrolling grid of cards, drawn on their own strip and pasted under the header."""
@@ -2126,40 +2248,40 @@ class Practice:
 
     def draw_stats(self, p, b):
         s, solves, sess = self.stats(), self.solves(), self.store.session()
-        p.text((40, 52), "Stats", 34, "black", TEXT, "lm")
-        p.text((40 + p.width("Stats", 34, "black") + 22, 54), f"{sess['name']}  ·  {s['count']} solves" +
-               (f"  ·  standard deviation {tc.fmt(s['sd'])}" if s["sd"] else ""), 18, "semi", MUTED, "lm")
-        x = 40
+        p.text((40, 56), "Stats", 42, "black", TEXT, "lm")
+        p.text((40 + p.width("Stats", 42, "black") + 24, 60), f"{sess['name']}  ·  {s['count']} solves" +
+               (f"  ·  standard deviation {tc.fmt(s['sd'])}" if s["sd"] else ""), 21, "semi", MUTED, "lm")
         best_id = None
         if s["best"] is not None:
             best_id = min((x_ for x_ in solves if tc.value(x_) is not None), key=tc.value)["id"]
-        for a, v, sid in (("Best single", s["best"], best_id), ("Session mean", s["mean"], None),
-                          ("Median", s["median"], None), ("Worst single", s["worst"], None)):
-            p.box((x, 92, x + 242, 192), 22, CARD)
-            p.text((x + 22, 122), a, 17, "semi", MUTED, "lm")
-            p.text((x + 22, 162), tc.fmt(v), 34, "black", TEXT, "lm")
+        cw = (W - 80 - 3 * 20) / 4
+        for i, (a, v, sid) in enumerate((("Best single", s["best"], best_id), ("Session mean", s["mean"], None),
+                                         ("Median", s["median"], None), ("Worst single", s["worst"], None))):
+            x = 40 + i * (cw + 20)
+            p.box((x, 100, x + cw, 222), 26, CARD)
+            p.text((x + 28, 136), a, 21, "semi", MUTED, "lm")
+            p.text((x + 28, 186), tc.fmt(v), 44, "black", TEXT, "lm")
             if sid:
-                b[("solve", sid)] = (x, 92, x + 242, 192)
-            x += 255
-        p.box((40, 210, 1050, 470), 22, CARD)
+                b[("solve", sid)] = (x, 100, x + cw, 222)
+        p.box((40, 240, 900, 560), 26, CARD)
         if sess["kind"] == "compsim":
             self.draw_rounds(p, b, solves)
         else:
-            p.text((70, 244), "Average", 17, "bold", FAINT, "lm")
-            p.text((640, 244), "Current", 17, "bold", FAINT, "rm")
-            p.text((1010, 244), "Best", 17, "bold", FAINT, "rm")
+            p.text((72, 278), "Average", 20, "bold", FAINT, "lm")
+            p.text((560, 278), "Current", 20, "bold", FAINT, "rm")
+            p.text((860, 278), "Best", 20, "bold", FAINT, "rm")
             for i, n in enumerate(tc.AVERAGES):
-                y = 288 + i * 38
+                y = 326 + i * 46
                 cur, best = s[n]
-                p.text((70, y), f"ao{n}", 21, "bold", TEXT, "lm")
-                p.text((640, y), tc.fmt(cur), 22, "semi", TEXT, "rm")
-                p.text((1010, y), tc.fmt(best), 22, "bold", GOOD if best not in (None, tc.DNF) else TEXT, "rm")
+                p.text((72, y), f"ao{n}", 25, "bold", TEXT, "lm")
+                p.text((560, y), tc.fmt(cur), 26, "semi", TEXT, "rm")
+                p.text((860, y), tc.fmt(best), 26, "bold", GOOD if best not in (None, tc.DNF) else TEXT, "rm")
                 if cur is not None:
-                    b[("avg", n, "cur")] = (60, y - 18, 660, y + 18)
+                    b[("avg", n, "cur")] = (60, y - 22, 580, y + 22)
                 if best not in (None, tc.DNF):
-                    b[("avg", n, "best")] = (680, y - 18, 1030, y + 18)
-        self.draw_dist(p, (1070, 92, W - 40, 470), solves)
-        self.draw_trend(p, b, (40, 488, W - 40, 808), solves)
+                    b[("avg", n, "best")] = (600, y - 22, 880, y + 22)
+        self.draw_dist(p, (920, 240, W - 40, 560), solves, size=16)
+        self.draw_trend(p, b, (40, 578, W - 40, CB), solves, size=16)
 
     def draw_dist(self, p, box, solves, size=13):
         """How many solves land in each second, as bars."""
@@ -2226,157 +2348,139 @@ class Practice:
     def draw_rounds(self, p, b, solves):
         u = self.ui
         rs = tc.rounds(solves)
-        p.text((70, 244), "Comp sim rounds", 17, "bold", FAINT, "lm")
+        p.text((72, 278), "Comp sim rounds", 20, "bold", FAINT, "lm")
         done_rounds = [r for r in rs if len(r) == 5]
-        for i, r in enumerate(done_rounds[-4:]):
-            y = 284 + i * 34
-            n = len(done_rounds) - min(4, len(done_rounds)) + i + 1
-            p.text((70, y), f"Round {n}", 19, "bold", TEXT, "lm")
-            p.text((290, y), tc.fmt(tc.average(r, 5)), 21, "black", TEXT, "rm")
-            p.text((320, y), "   ".join(tc.fmt_solve(s) for s in r), 15, "semi", MUTED, "lm")
+        for i, r in enumerate(done_rounds[-3:]):
+            y = 326 + i * 48
+            n = len(done_rounds) - min(3, len(done_rounds)) + i + 1
+            p.text((72, y), f"Round {n}", 23, "bold", TEXT, "lm")
+            p.text((330, y), tc.fmt(tc.average(r, 5)), 26, "black", TEXT, "rm")
+            p.text((360, y), "  ".join(tc.fmt_solve(s) for s in r), 18, "semi", MUTED, "lm")
         if not done_rounds:
-            p.text((70, 290), "Finished rounds of 5 show here.", 17, "semi", FAINT, "lm")
+            p.text((72, 330), "Finished rounds of 5 show here.", 21, "semi", FAINT, "lm")
         cur = rs[-1] if rs and len(rs[-1]) < 5 else []
-        y = 430
+        y = 520
         if len(cur) == 4:
             bpa, wpa = tc.bpa_wpa(cur)
-            txt = f"This round:  BPA {tc.fmt(bpa)}   WPA {tc.fmt(wpa)}"
+            txt = f"BPA {tc.fmt(bpa)}   WPA {tc.fmt(wpa)}"
             if u["target"]:
                 need = tc.need_for(cur, u["target"])
-                txt += f"   ·   for {tc.fmt(u['target'])} you need " + (
-                    "any time" if need == "any" else "a miracle (it can't be done)" if need is None else tc.fmt(need))
-            p.text((70, y), txt, 17, "bold", TEXT, "lm")
+                txt += "   need " + ("any time" if need == "any" else "-" if need is None else tc.fmt(need))
+            p.text((72, y), txt, 21, "bold", TEXT, "lm")
         else:
-            p.text((70, y), f"This round: {len(cur)} of 5 done.  BPA and WPA show after 4.", 16, "semi", MUTED, "lm")
-        button(p, b, "target", 860, y - 20, "Target " + (tc.fmt(u["target"]) if u["target"] else "set"), size=14,
-               h=40, w=170)
+            p.text((72, y), f"This round: {len(cur)} of 5 done", 20, "semi", MUTED, "lm")
+        button(p, b, "target", 900 - 32 - 200, y - 26, "Target " + (tc.fmt(u["target"]) if u["target"] else "set"),
+               size=18, h=52, w=200)
 
     def draw_sessions(self, p, b, note):
         u, st = self.ui, self.store
-        p.text((40, 52), "Sessions", 34, "black", TEXT, "lm")
-        x = 40 + p.width("Sessions", 34, "black") + 22
+        p.text((40, 56), "Sessions", 42, "black", TEXT, "lm")
         if note:
-            p.text((x, 54), note, 18, "semi", TEXT, "lm")
-        button(p, b, "newsession", 1150 - 200, 52 - self.tap_h() / 2, "+  New session", fill=ACCENT, fg=BG, w=200,
-               h=self.tap_h())
+            p.text((40 + p.width("Sessions", 42, "black") + 24, 60), note, 21, "semi", TEXT, "lm")
+        button(p, b, "newsession", 1150 - 230, 28, "+  New session", size=19, fill=ACCENT, fg=WHITE, w=230, h=56)
         # session cards, two to a row
         live = st.sessions()
-        cw, chh, gap, top = 545, 170 if self.phone else 150, 20, 92
-        view = 812 - top
+        cw, chh, gap, top = 545, 180, 20, 104
+        view = CB - top
         rows = math.ceil(len(live) / 2)
         u["smax"] = max(0, rows * (chh + gap) - view)
         u["sscroll"] = min(u["sscroll"], u["smax"])
         for i, (sid, s) in enumerate(live):
             r, c = divmod(i, 2)
             x0, y0 = 40 + c * (cw + gap), top + r * (chh + gap) - u["sscroll"]
-            if y0 + chh < top or y0 > 812:
-                continue
-            if y0 < top:  # half scrolled off the top: skip it rather than draw over the title
+            if y0 < top or y0 + chh > CB + 10:  # half scrolled off: skip it rather than draw over the title
                 continue
             cur = sid == st.data["current"]
-            p.box((x0, y0, x0 + cw, y0 + chh), 22, CARD, outline=ACCENT if cur else None, width=3 if cur else 1)
-            p.text((x0 + 24, y0 + 34), s["name"], 24, "black", TEXT, "lm")
+            p.box((x0, y0, x0 + cw, y0 + chh), 26, CARD, outline=ACCENT if cur else None, width=3 if cur else 1)
+            name = s["name"] if p.width(s["name"], 28, "black") < cw - 56 else s["name"][:22] + "..."
+            p.text((x0 + 28, y0 + 38), name, 28, "black", TEXT, "lm")
             tag = tc.KINDS.get(s["kind"], "Normal") + ("  ·  Pinned" if s.get("pinned") else "") + \
                 ("  ·  Current" if cur else "")
-            p.text((x0 + 24, y0 + 66), tag, 14, "bold", ACCENT if cur else FAINT, "lm")
+            p.text((x0 + 28, y0 + 74), tag, 17, "bold", ACCENT if cur else FAINT, "lm")
             sv = st.solves(sid)
-            p.text((x0 + 24, y0 + 96), f"{len(sv)} solves   ·   ao5 {tc.fmt(tc.average(sv, 5))}   ·   "
-                                       f"mean {tc.fmt(tc.mean(sv))}", 16, "semi", MUTED, "lm")
-            bx = x0 + cw - 20
+            p.text((x0 + 28, y0 + 106), f"{len(sv)} solves  ·  ao5 {tc.fmt(tc.average(sv, 5))}", 19, "semi", MUTED, "lm")
+            bx = x0 + cw - 22
             confirm = u["confirm"] == sid
-            for name, lbl in ((("sdel", sid), "Tap again to delete" if confirm else "Delete"),
-                              (("rename", sid), "Rename"), (("pin", sid), "Unpin" if s.get("pinned") else "Pin")):
-                w = p.width(lbl, 15 if self.phone else 13, "bold") + 32
+            for name_, lbl in ((("sdel", sid), "Click again to delete" if confirm else "Delete"),
+                               (("rename", sid), "Rename"), (("pin", sid), "Unpin" if s.get("pinned") else "Pin")):
+                w = p.width(lbl, 16, "bold") + 36
                 bx -= w
-                fill = RED if name[0] == "sdel" and confirm else CARD2
-                ph = 46 if self.phone else 32
-                button(p, b, name, bx, y0 + chh - 14 - ph, lbl, size=15 if self.phone else 13, h=ph, fill=fill, w=w)
-                bx -= 8
+                button(p, b, name_, bx, y0 + chh - 18 - 42, lbl, size=16, h=42, w=w,
+                       fill=RED if name_[0] == "sdel" and confirm else CARD2)
+                bx -= 10
             b[("use", sid)] = (x0, y0, x0 + cw, y0 + chh)
         if u["smax"]:
-            p.text((1150, 820), "Scroll for more", 13, "semi", FAINT, "rm")
+            p.text((1150, CB + 6), "Scroll for more", 15, "semi", FAINT, "rm")
         # settings
         sx = 1170
-        p.box((sx, 92, W - 40, 812), 22, CARD)
-        p.text((sx + 28, 130), "Settings", 24, "black", TEXT, "lm")
-        p.text((sx + 28, 188), "Hold time", 17, "bold", TEXT, "lm")
-        hold = int(self.settings.get("hold", 300))
-        bh = 48 if self.phone else 40
-        button(p, b, "hold-", W - 40 - 28 - 196, 188 - bh / 2, "\u2212", size=22, w=56, h=bh)
-        p.text((W - 40 - 28 - 98, 188), f"{hold / 1000:.1f} s", 17, "bold", TEXT, "mm")
-        button(p, b, "hold+", W - 40 - 28 - 56, 188 - bh / 2, "+", size=22, w=56, h=bh)
-        p.text((sx + 28, 248), "Inspection (15 s)", 17, "bold", TEXT, "lm")
-        bb, _ = segmented(p, W - 40 - 28 - 160, 248 - bh / 2, ("Off", "On"),
-                          "On" if self.settings.get("inspection") else "Off", w=80, key="insp", h=bh)
+        p.box((sx, 104, W - 40, CB), 26, CARD)
+        p.text((sx + 32, 148), "Settings", 28, "black", TEXT, "lm")
+        hold, bh = int(self.settings.get("hold", 300)), 50
+        p.text((sx + 32, 214), "Hold time", 21, "bold", TEXT, "lm")
+        button(p, b, "hold-", W - 40 - 32 - 216, 214 - bh / 2, "\u2212", size=24, w=62, h=bh)
+        p.text((W - 40 - 32 - 108, 214), f"{hold / 1000:.1f} s", 21, "bold", TEXT, "mm")
+        button(p, b, "hold+", W - 40 - 32 - 62, 214 - bh / 2, "+", size=24, w=62, h=bh)
+        p.text((sx + 32, 286), "Inspection", 21, "bold", TEXT, "lm")
+        bb, _ = segmented(p, W - 40 - 32 - 190, 286 - bh / 2, ("Off", "On"),
+                          "On" if self.settings.get("inspection") else "Off", w=95, key="insp", h=bh, size=18)
         b.update(bb)
-        p.text((sx + 28, 308), "While solving show", 17, "bold", TEXT, "lm")
-        bb, _ = segmented(p, W - 40 - 28 - 270, 308 - bh / 2, SHOWS, self.settings.get("show", "0.01"), w=90,
-                          key="show", size=14, h=bh)
+        p.text((sx + 32, 358), "While solving", 21, "bold", TEXT, "lm")
+        bb, _ = segmented(p, W - 40 - 32 - 318, 358 - bh / 2, SHOWS, self.settings.get("show", "0.01"), w=106,
+                          key="show", size=17, h=bh)
         b.update(bb)
-        p.line([(sx + 28, 352), (W - 68, 352)], LINE, 1.5)
-        p.text((sx + 28, 388), "Sync", 22, "black", TEXT, "lm")
-        p.text((sx + 28, 420), "Your PC and phone sync after every solve, through", 15, "semi", MUTED, "lm")
-        p.text((sx + 28, 442), "your GitHub account. Offline solves go up later.", 15, "semi", MUTED, "lm")
+        p.line([(sx + 32, 412), (W - 72, 412)], LINE, 1.5)
+        p.text((sx + 32, 454), "Sync", 26, "black", TEXT, "lm")
         has = bool(self.settings.get("sync_key"))
-        p.text((sx + 28, 484), "Key:  " + ("saved on this device" if has else "not added yet"), 16, "bold",
-               GOOD if has else WARN, "lm")
-        for i, line in enumerate(wrap(p, self.sync_msg, 16, "semi", W - 68 - sx - 28)[:3]):
-            p.text((sx + 28, 516 + i * 24), line, 16, "semi", TEXT, "lm")
-        button(p, b, "key", sx + 28, 600, "Change key" if has else "Add sync key", fill=CARD2 if has else ACCENT,
-               fg=TEXT if has else BG, h=self.tap_h())
-        keys = ("Keys: space start/stop, N new scramble, 2 = +2, Shift+D = DNF, Ctrl+Z delete, 1-5 tabs"
-                if not self.phone else "Swipe on the timer: left deletes, right new scramble, down +2 / DNF")
-        for i, line in enumerate(wrap(p, keys, 14, "semi", W - 68 - sx - 28)):
-            p.text((sx + 28, 680 + i * 22), line, 14, "semi", FAINT, "lm")
+        p.text((W - 72, 454), "Key saved" if has else "No key yet", 18, "bold", GOOD if has else WARN, "rm")
+        for i, line in enumerate(wrap(p, "Your PC and phone sync after every solve, through your GitHub account.",
+                                      18, "semi", W - 72 - sx - 32)):
+            p.text((sx + 32, 498 + i * 27), line, 18, "semi", MUTED, "lm")
+        for i, line in enumerate(wrap(p, self.sync_msg, 18, "semi", W - 72 - sx - 32)[:2]):
+            p.text((sx + 32, 572 + i * 27), line, 18, "semi", TEXT, "lm")
+        button(p, b, "key", sx + 32, 636, "Change sync key" if has else "Add sync key", size=19,
+               fill=CARD2 if has else ACCENT, fg=TEXT if has else WHITE, h=56, w=W - 72 - sx - 32)
+        keys = "Space start / stop  ·  N or double-click: new scramble  ·  P: +2 / DNF  ·  Delete  ·  1-5: tabs"
+        for i, line in enumerate(wrap(p, keys, 16, "semi", W - 72 - sx - 32)):
+            p.text((sx + 32, 726 + i * 24), line, 16, "semi", FAINT, "lm")
 
     # ---- the phone held upright: the same tabs laid out on a tall 900 x 1740 canvas
 
     def draw_timer_p(self, p, b, note):
-        """Upright timer: the scramble small at the top, the numbers in one slim card at the bottom, and everything
-        between them open, so almost the whole screen takes a finger to start and stop."""
+        """Upright timer: the scramble at the top, the numbers in one slim card at the bottom, and everything between
+        open, so almost the whole screen takes a finger to start and stop."""
         sess = self.store.session()
-        label = f"{sess['name']}" + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
-        w = min(p.width(label, 19, "bold") + 48, 520)
-        p.box((40, 30, 40 + w, 86), 28, CARD)
-        p.text((64, 58), label if p.width(label, 19, "bold") + 48 <= 520 else label[:26] + "...", 19, "bold", TEXT, "lm")
-        b["session"] = (40, 30, 40 + w, 86)
-        button(p, b, "newscr", W - 40 - 210, 30, "New scramble", size=19, fill=CARD, h=56, w=210)
-        lines = even_wrap(p, self.scr, 30, "semi", W - 140)
-        sh = 40 + 42 * len(lines)
-        p.box((40, 102, W - 40, 102 + sh), 28, CARD)
+        label = sess["name"] + ("  ·  Comp Sim" if sess["kind"] == "compsim" else "")
+        if p.width(label, 21, "bold") + 52 > 600:
+            label = label[:24] + "..."
+        w = p.width(label, 21, "bold") + 52
+        p.box((40, 28, 40 + w, 90), 31, CARD)
+        p.text((66, 59), label, 21, "bold", TEXT, "lm")
+        b["session"] = (40, 28, 40 + w, 90)
+        lines = even_wrap(p, self.scr, 33, "semi", W - 130)
+        sh = 44 + 46 * len(lines)
+        p.box((40, 108, W - 40, 108 + sh), 30, CARD)
         for i, line in enumerate(lines):
-            p.text((W / 2, 102 + 20 + 21 + i * 42), line, 30, "semi", TEXT, "mm")
-        last = self.get(self.last_id) if self.last_id else None
-        if last and last["session"] != self.store.data["current"]:
-            last = None
-        steady_text(lambda c: p.width(c, 210, "black"), lambda x, c: p.text((x, LIVE_Y), c, 210, "black", TEXT, "mm"),
+            p.text((W / 2, 108 + 22 + 23 + i * 46), line, 33, "semi", TEXT, "mm")
+        b["scramble"] = (40, 108, W - 40, 108 + sh)  # double-tap for a new one; holding here still starts the timer
+        last = self.last_solve()
+        steady_text(lambda c: p.width(c, 215, "black"), lambda x, c: p.text((x, LIVE_Y), c, 215, "black", TEXT, "mm"),
                     W / 2, tc.fmt_solve(last) if last else "0.00")
-        if last:  # small, so they take little of the open area
-            bw, bh, gap = 172, 64, 16
-            x = (W - 3 * bw - 2 * gap) / 2
-            for name, lbl, on in (("+2", "+2", last.get("penalty") == "+2"), ("dnf", "DNF", last.get("penalty") == "DNF"),
-                                  ("del", "Delete", False)):
-                p.box((x, LIVE_Y + 150, x + bw, LIVE_Y + 150 + bh), bh / 2, ACCENT if on else CARD)
-                p.text((x + bw / 2, LIVE_Y + 150 + bh / 2), lbl, 22, "bold",
-                       WHITE if on else (RED if name == "del" else TEXT), "mm")
-                b[name] = (x, LIVE_Y + 150, x + bw, LIVE_Y + 150 + bh)
-                x += bw + gap
-        hint = note or "Hold anywhere until it turns green, then let go"
-        p.text((W / 2, CB - 182), hint, 19, "semi", TEXT if note else FAINT, "mm")
+        self.draw_bar(p, b, W / 2, LIVE_Y + 160, W - 80)
+        p.text((W / 2, CB - 196), self.timer_hint(note), 21, "semi", TEXT if note else FAINT, "mm")
         # the numbers: one slim card, not a button, so touching it starts the timer like anywhere else
-        y0, y1 = CB - 148, CB
-        p.box((40, y0, W - 40, y1), 28, CARD)
-        draw_net(p, self.scr, 40 + 20, y0 + (y1 - y0 - 138) / 2, 14)
+        y0, y1 = CB - 162, CB
+        p.box((40, y0, W - 40, y1), 30, CARD)
+        draw_net(p, self.scr, 40 + 22, y0 + (y1 - y0 - 147) / 2, 15)
         rows = self.timer_rows()
-        cx0, cols = 40 + 20 + 192 + 26, 2
+        cx0, cols = 40 + 22 + 204 + 26, 2
         cwid = (W - 40 - 24 - cx0) / cols
         for i, (a, v) in enumerate(rows[:6]):
             c, r = divmod(i, 3)
-            x, y = cx0 + c * cwid, y0 + 30 + r * 44
-            p.text((x, y), a, 18, "semi", MUTED, "lm")
-            p.text((x + cwid - 24, y), v, 22, "bold", TEXT, "rm")
+            x, y = cx0 + c * cwid, y0 + 33 + r * 48
+            p.text((x, y), a, 20, "semi", MUTED, "lm")
+            p.text((x + cwid - 24, y), v, 25, "bold", TEXT, "rm")
             if c == 0:
-                p.line([(cx0 + cwid - 6, y0 + 22), (cx0 + cwid - 6, y1 - 22)], LINE, 1.5)
+                p.line([(cx0 + cwid - 6, y0 + 24), (cx0 + cwid - 6, y1 - 24)], LINE, 1.5)
 
     def draw_times_p(self, p, b, k, note):
         u, sess = self.ui, self.store.session()
@@ -2404,7 +2508,7 @@ class Practice:
                     w = (W - 80 - 4 * 12) / 5
                     button(p, b, ("bulk", name), x, 226, lbl, size=19, fill=RED if name == "delete" else CARD, w=w, h=h)
                     x += w + 12
-        self.times_grid(p, b, k, items, 4, 120, 32, 16)
+        self.times_grid(p, b, k, items, 3, 142, 40, 19)
 
     def draw_stats_p(self, p, b):
         s, solves, sess = self.stats(), self.solves(), self.store.session()
@@ -2680,6 +2784,9 @@ class Screen:
         """web: the phone version shows the live camera itself under this picture, so the camera card is left
         see-through (only the overlay is drawn there). t: now in ms on the timer's clock."""
         pr = coach.practice
+        if pr.tab == "Coach" and getattr(self, "_was_tab", None) != "Coach":
+            coach.sheet["open"], self.key = True, None  # the Coach tab opens on the Algorithms; Camera is a button
+        self._was_tab = pr.tab
         if pr.tab != "Coach":
             im = pr.draw(k, time.perf_counter() * 1000 if t is None else t)
             self.buttons, self.key = pr.buttons, None
@@ -2690,13 +2797,15 @@ class Screen:
                    coach.sheet.get("clip_error"))
             if key != self.key:
                 self.key = key
-                if PORTRAIT:
-                    coach.sheet["video_box"] = None
-                    self.base, self.buttons = zoomed(SHEET_ZOOM, k, lambda kk: draw_sheet(coach, kk))
-                    if coach.sheet.get("video_box"):
-                        coach.sheet["video_box"] = tuple(v * SHEET_ZOOM for v in coach.sheet["video_box"])
-                else:
-                    self.base, self.buttons = draw_sheet(coach, k)
+                coach.sheet["video_box"] = None
+                foot = (H - BAR[1] + 14) / SHEET_ZOOM
+                im, self.buttons = zoomed(SHEET_ZOOM, k, lambda kk: draw_sheet(coach, kk, foot))
+                if coach.sheet.get("video_box"):
+                    coach.sheet["video_box"] = tuple(v * SHEET_ZOOM for v in coach.sheet["video_box"])
+                if im.mode != ("RGBA" if web else "RGB"):
+                    im = im.convert("RGBA" if web else "RGB")
+                self.base = im
+                self.buttons.update(self.paste_tabbar(im, k))
             return self.base
         answered = bool(coach.live and coach.live["answer"])
         msg = coach.guide()
@@ -2748,14 +2857,8 @@ class Screen:
                 f = font(f.size - 1, "bold")
             d_.text((CAM_BOX[0] + 4, 52), msg, font=f, fill=GOOD if answered else TEXT, anchor="lm")
             dy = 50 if PORTRAIT else 0  # upright, the side dots get their own line under the message
-            if PORTRAIT:  # the tab bar sits at the bottom, as on the other tabs (drawn once per size, then reused)
-                if getattr(self, "_tb", (None,))[0] != (k, self.base.mode):
-                    tb = Pen((BAR[2] - BAR[0] + 60, BAR[3] - BAR[1] + 40), BG, k)
-                    tbb = {n_: (v[0] + BAR[0] - 30, v[1] + BAR[1] - 10, v[2] + BAR[0] - 30, v[3] + BAR[1] - 10) for n_, v in
-                           draw_tabbar(tb, "Coach", (30, 10, BAR[2] - BAR[0] + 30, BAR[3] - BAR[1] + 10), 18).items()}
-                    self._tb = ((k, self.base.mode), tb.done().convert(self.base.mode), tbb)
-                self.base.paste(self._tb[1], (round((BAR[0] - 30) * k), round((BAR[1] - 10) * k)))
-                sb.update(self._tb[2])
+            if PORTRAIT:  # the tab bar sits at the bottom, as on the other tabs
+                sb.update(self.paste_tabbar(self.base, k))
             tx0, tx1, ty0, ty1 = (630, 1030, 22, 78) if coach.practice.phone else (640, 1020, 30, 72)
             tw = (tx1 - tx0) / len(APP_TABS)
             if not PORTRAIT:
@@ -2837,6 +2940,17 @@ class Screen:
         if isinstance(pn, tuple) and len(pn) == 2 and isinstance(pn[1], float):  # (name, until) from a PC click
             pn = pn[0] if time.time() < pn[1] else None
         return shade_pressed(im, self.buttons, k, [(pn, 42)])
+
+    def paste_tabbar(self, im, k):
+        """The app's tab bar (Coach lit) laid on im at the bottom; drawn once per size and reused. Its buttons."""
+        if getattr(self, "_tb", (None,))[0] != (k, im.mode, BAR):
+            tb = Pen((BAR[2] - BAR[0] + 60, BAR[3] - BAR[1] + 40), BG, k)
+            tbb = {n_: (v[0] + BAR[0] - 30, v[1] + BAR[1] - 10, v[2] + BAR[0] - 30, v[3] + BAR[1] - 10) for n_, v in
+                   draw_tabbar(tb, "Coach", (30, 10, BAR[2] - BAR[0] + 30, BAR[3] - BAR[1] + 10),
+                               19 if PORTRAIT else 15).items()}
+            self._tb = ((k, im.mode, BAR), tb.done().convert(im.mode), tbb)
+        im.paste(self._tb[1], (round((BAR[0] - 30) * k), round((BAR[1] - 10) * k)))
+        return dict(self._tb[2])
 
     def _update_cards(self, coach, now):
         live = coach.live if coach.mode == "ll" and coach.fresh() else None
@@ -3328,7 +3442,8 @@ def main():
                 seen[2] = 0.0
                 return
         for name, (bx0, by0, bx1, by1) in ([] if coach.sheet["open"] else list(coach.buttons.items())):
-            if PX + bx0 <= x <= PX + bx1 and PY + by0 <= y <= PY + by1:
+            z = PANEL_ZOOM  # the panel is drawn zoomed: its buttons are in its own units
+            if PX + bx0 * z <= x <= PX + bx1 * z and PY + by0 * z <= y <= PY + by1 * z:
                 if name == "adv":
                     coach.toggle_advanced()
                 elif name == "vault":
@@ -3347,7 +3462,7 @@ def main():
         if coach.sheet["open"] and (coach.sheet.get("clip") is not None or coach.sheet.get("puzzles")):
             return
         if coach.sheet["open"]:
-            coach.sheet["scroll"] = max(0, min(coach.sheet["max"], coach.sheet["scroll"] - e.delta / 120 * 90))
+            coach.sheet["scroll"] = max(0, min(coach.sheet["max"], coach.sheet["scroll"] - e.delta / 120 * 90 / SHEET_ZOOM))
             seen[2] = 0.0
             return
         if coach.vault_open and coach.vault:
@@ -3355,6 +3470,15 @@ def main():
             seen[2] = 0.0
 
     label.bind("<Button-1>", click)
+
+    def double_click(e):
+        """Double-click the scramble for a new one."""
+        x, y = (e.x - view["ox"]) / view["k"], (e.y - view["oy"]) / view["k"]
+        if pr.tab == "Timer" and pr.hit(x, y) == "scramble":
+            pr.act("newscr")
+            seen[2] = 0.0
+
+    label.bind("<Double-Button-1>", double_click)
     root.bind("<MouseWheel>", wheel)
 
     def come_forward():
@@ -3385,7 +3509,7 @@ def main():
         was_front[0] = front
         now = time.time()
         sync_tick()
-        cam.active = pr.tab == "Coach"
+        cam.active = pr.tab == "Coach" and not coach.sheet["open"]  # the camera screen only, not the Algorithms
         if pr.tab != "Coach":  # the timer tabs: redraw often while the timer is live, gently otherwise
             tms = time.perf_counter() * 1000
             live = pr.live(tms)
@@ -3403,7 +3527,6 @@ def main():
             clip_player()
             root.after(4 if live else 30, loop)
             return
-        shown[0] = None
         latest = cam.latest
         det = None
         if latest:
@@ -3423,11 +3546,14 @@ def main():
         seen[2] = now
         fit()
         screen.dim = cam.dark and now - cam.last_found > 3
-        photo = ImageTk.PhotoImage(screen.compose(coach, frame, det, now, view["k"]))
-        label.configure(image=photo)
-        label.image = photo
+        im = screen.compose(coach, frame, det, now, view["k"])
+        if im is not shown[0]:  # the Algorithms sheet is the same picture until something changes
+            shown[0] = im
+            photo = ImageTk.PhotoImage(im)
+            label.configure(image=photo)
+            label.image = photo
         clip_player()
-        root.after(8, loop)
+        root.after(16 if coach.sheet["open"] else 8, loop)
 
     player = {"pane": None, "playing": None, "box": None}
     demo = os.environ.get("CUBECOACH_DEMO_CLIP")  # testing: open the sheet on this case's video at start
