@@ -415,20 +415,9 @@ function renderBar() {
     : `<b>${fmtSolve(last)}</b>` + seg("bar", ["OK", "+2", DNF], { "": "OK", "+2": "+2", DNF }[last.penalty || ""]);
   el.classList.add("on");
 }
-const hb = $("hb"), hbFill = hb.firstChild;
-function holdBar(on, ready) {  // the little bar that fills while a finger (or space) holds, green once it's ready
-  if (!on) {
-    if (hb.classList.contains("on")) { hb.classList.remove("on", "ready"); hbFill.style.transition = "none"; hbFill.style.width = "0"; }
-    return;
-  }
-  if (!hb.classList.contains("on")) {
-    hb.classList.add("on");
-    hbFill.style.transition = "none"; hbFill.style.width = "0";
-    void hbFill.offsetWidth;  // start from empty, then fill over the hold time
-    hbFill.style.transition = `width ${tm.hold}ms linear`; hbFill.style.width = "100%";
-  }
-  if (ready && !hb.classList.contains("ready")) { hb.classList.add("ready"); hbFill.style.transition = "none"; hbFill.style.width = "100%"; }
-}
+// a finger rests this long before the screen goes bare and red, so a tap or the start of a swipe never flashes it
+const HOLD_SHOW = 150;
+let showFrom = 0;
 // an iPhone can restart the page at any moment (short of memory, or the screen locked). The running solve is written
 // down the moment it starts, so the page comes back with the clock still going instead of at 0.00
 const RUN = "cc:running";
@@ -462,26 +451,26 @@ function resumeSolve() {  // the page was restarted during a solve: carry on fro
 function paint(t = performance.now()) {  // the big number and what it's telling you, as it should look right now
   keepRunning(tm.state === "running");
   const st = tm.state, ph = tm.phase(t), insp = st === "inspect" || st === "inspect_hold";
-  const holding = st === "holding" || st === "inspect_hold";
-  document.body.classList.toggle("live", ph === "running" || insp);  // solving: only the number shows
+  const holding = (st === "holding" || st === "inspect_hold") && t >= showFrom;
+  document.body.classList.toggle("live", ph === "running" || ph === "ready" || holding || insp);  // only the number shows
   let text, cls = "", note = "", ncls = "";
   if (insp) {
     const left = tm.inspectLeft(t);
     text = left > 0 ? String(left) : left > -2 ? "+2" : DNF;
     cls = ph === "ready" ? "ready" : holding ? "hold" : "insp";
-    note = ph === "ready" ? "Let go to start" : holding ? "Keep holding" : touchy ? "Inspection · hold to start" : "Inspection · hold space to start";
-    ncls = ph === "ready" ? "good" : holding ? "" : "warn";
+    if (ph !== "ready" && !holding) { note = touchy ? "Inspection · hold to start" : "Inspection · hold space to start"; ncls = "warn"; }
   } else if (ph === "running") {
     const ms = tm.shown(t), show = settings.show || "0.01";
     text = show === "Seconds" ? String(Math.floor(ms / 1000)) : show === "Hidden" ? "Solving" : fmt(ms);
     note = touchy ? "Tap anywhere to stop" : "Any key stops"; ncls = "faint";
   } else if (ph === "ready") {
-    text = "0.00"; cls = "ready"; note = "Let go to start"; ncls = "good";  // green: let go and the clock starts
+    text = "0.00"; cls = "ready";  // green: let go and the clock starts
+  } else if (holding) {
+    text = "0.00"; cls = "hold";  // red: not held long enough yet
   } else {
     const last = lastSolve();
     text = last ? (last.penalty === DNF ? DNF : fmt(value(last))) : st === "stopped" && tm.last != null ? fmt(tm.last) : "0.00";
-    if (holding) { cls = "hold"; note = "Keep holding"; }  // finger down: a lighter shade, and the bar fills
-    else if (last && last.penalty === "+2") { note = `+2 penalty · was ${fmt(last.ms)}`; ncls = "warn"; }
+    if (last && last.penalty === "+2") { note = `+2 penalty · was ${fmt(last.ms)}`; ncls = "warn"; }
     else if (last && last.penalty === DNF) { note = `DNF · was ${fmt(last.ms)}`; ncls = "red"; cls = "dnf"; }
   }
   if (timeEl.textContent !== text) {
@@ -489,7 +478,6 @@ function paint(t = performance.now()) {  // the big number and what it's telling
     timeEl.style.fontSize = text.length > 6 ? "min(76px, 19vw)" : "";
   }
   for (const c of ["hold", "ready", "insp", "dnf"]) timeEl.classList.toggle(c, cls === c);
-  holdBar(holding, ph === "ready");
   const ln = $("live-note");
   if (ln.textContent !== note) ln.textContent = note;
   if (ln.className !== ncls) ln.className = ncls;
@@ -531,7 +519,7 @@ function stopAt(t) {
 const SWIPE = 64, MOVE = 12;  // px: how far a swipe must go, and how far a finger may drift while holding
 const slides = { left: $("sl-left"), right: $("sl-right"), up: $("sl-up"), down: $("sl-down") };
 const LABEL = { newscr: "left", askdel: "right", askpen: "up", showlast: "down" };
-let touch = null, readyTimer = 0;
+let touch = null, showTimer = 0, readyTimer = 0;
 const inspecting = () => tm.state === "inspect" || tm.state === "inspect_hold";
 function swipeAction(dx, dy, axis) {
   if (inspecting()) return null;
@@ -540,8 +528,8 @@ function swipeAction(dx, dy, axis) {
 }
 function slideTo(dx, dy) {
   const raw = touch.axis === "x" ? dx : dy, act = swipeAction(dx, dy, touch.axis), a = Math.abs(raw);
-  const o = !act ? raw * 0.2 : a > SWIPE ? Math.sign(raw) * (SWIPE + (a - SWIPE) * 0.35) : raw;
-  timeEl.style.transform = touch.axis === "x" ? `translateX(${o}px)` : `translateY(${o}px)`;
+  const o = !act ? 0 : a > SWIPE ? Math.sign(raw) * (SWIPE + (a - SWIPE) * 0.35) : raw;
+  timeEl.style.transform = !act ? "" : touch.axis === "x" ? `translateX(${o}px)` : `translateY(${o}px)`;
   for (const [k, el] of Object.entries(slides)) {
     const on = act && LABEL[act] === k;
     el.style.opacity = on ? Math.min(1, a / SWIPE) : 0;
@@ -556,10 +544,12 @@ function slideBack() {
   }
   for (const el of Object.values(slides)) { el.style.opacity = 0; el.classList.remove("go"); }
 }
-function hold(t) {  // a finger or space goes down on the timer
+function hold(t, wait = 0) {  // a finger or space goes down on the timer
   if (ui.bar) { ui.bar = null; renderBar(); }
   tm.press(t);
-  clearTimeout(readyTimer);
+  showFrom = t + wait;
+  clearTimeout(showTimer); clearTimeout(readyTimer);
+  showTimer = setTimeout(() => paint(), wait + 5);  // bare and red
   readyTimer = setTimeout(() => paint(), tm.hold + 5);  // turns green once held long enough
   paint(t);
   startLoop();
@@ -580,11 +570,12 @@ timerEl.addEventListener("pointerdown", e => {
   if (e.target.closest("button")) return;  // the session pill and the bar's buttons are buttons
   touch = { id: e.pointerId, x: e.clientX, y: e.clientY, onScr: !!e.target.closest("#scr"), swiping: false, axis: null };
   try { timerEl.setPointerCapture(e.pointerId); } catch (err) {}
-  hold(when_(e));
+  hold(when_(e), HOLD_SHOW);
 });
 timerEl.addEventListener("pointermove", e => {
   if (!touch || e.pointerId !== touch.id) return;
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (!touch.swiping && when_(e) < showFrom && Math.hypot(dx, dy) > 4) showFrom = Infinity;  // a slow swipe starting: no red
   if (!touch.swiping && Math.max(Math.abs(dx), Math.abs(dy)) > MOVE) {  // a slide, not a hold: never starts the timer
     touch.swiping = true;
     touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
