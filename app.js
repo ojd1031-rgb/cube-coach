@@ -429,7 +429,38 @@ function holdBar(on, ready) {  // the little bar that fills while a finger (or s
   }
   if (ready && !hb.classList.contains("ready")) { hb.classList.add("ready"); hbFill.style.transition = "none"; hbFill.style.width = "100%"; }
 }
+// an iPhone can restart the page at any moment (short of memory, or the screen locked). The running solve is written
+// down the moment it starts, so the page comes back with the clock still going instead of at 0.00
+const RUN = "cc:running";
+let kept = false, restarted = false, lock = null;
+function keepRunning(on) {
+  if (on === kept) return;
+  kept = on;
+  try {
+    if (on) localStorage.setItem(RUN, JSON.stringify({ at: Date.now() - (performance.now() - tm.start), penalty: tm.penalty, scr }));
+    else localStorage.removeItem(RUN);
+  } catch (e) {}
+  stayAwake();
+}
+function stayAwake() {  // no touch for a whole solve: without this the iPhone dims and locks itself in the middle of one
+  if (!kept) { if (lock) lock.release().catch(() => {}); lock = null; return; }
+  if (navigator.wakeLock) navigator.wakeLock.request("screen").then(l => {
+    if (!kept || (lock && !lock.released)) l.release().catch(() => {}); else lock = l;
+  }).catch(() => {});
+}
+function resumeSolve() {  // the page was restarted during a solve: carry on from when it really started
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(RUN)); } catch (e) {}
+  const gone = r ? Date.now() - r.at : -1;
+  if (!(gone >= 0 && gone < 600000)) { localStorage.removeItem(RUN); return; }  // over 10 minutes: long abandoned
+  scr = r.scr;
+  tm.go(performance.now() - gone, r.penalty);
+  kept = restarted = true;
+  stayAwake();
+  startLoop();
+}
 function paint(t = performance.now()) {  // the big number and what it's telling you, as it should look right now
+  keepRunning(tm.state === "running");
   const st = tm.state, ph = tm.phase(t), insp = st === "inspect" || st === "inspect_hold";
   const holding = st === "holding" || st === "inspect_hold";
   document.body.classList.toggle("live", ph === "running" || insp);  // solving: only the number shows
@@ -486,6 +517,7 @@ function finish(res) {
   scr = scramble();
   syncSoon();
   changed();
+  if (restarted) { restarted = false; toast("The phone restarted the app during that solve. Your time was kept."); }
 }
 const when_ = e => (e && e.timeStamp > 0 && e.timeStamp < 1e11 ? e.timeStamp : performance.now());  // the touch's own moment
 let stoppedAt = -1e9;  // when a touch stopped the clock: that touch must not also press what shows up under it
@@ -1066,7 +1098,7 @@ setInterval(() => {  // after every solve (once the clock is stopped), every 5 m
 }, 500);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") { if (store.pending) store.flush(); if (syncDue && !syncing) { syncDue = 0; sync(); } }
-  else syncDue = Date.now();  // back in the app: pick up solves done on the PC
+  else { syncDue = Date.now(); if (kept) stayAwake(); }  // back in the app: pick up solves done on the PC
 });
 
 // ---- sound: the inspection warnings (phones only allow sound after a touch)
@@ -1099,6 +1131,7 @@ if (!("standalone" in navigator)) {
 }
 
 addEventListener("pagehide", () => { if (store.pending) store.flush(); });
+resumeSolve();
 renderTimer();
 if ("serviceWorker" in navigator && !new URLSearchParams(location.search).has("test")) {
   // look for a newer version every time the app opens or comes back, never trusting a stale copy of sw.js
