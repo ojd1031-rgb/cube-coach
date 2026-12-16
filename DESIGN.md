@@ -52,14 +52,16 @@ app's Python with the same colours (cube_coach.pyw).
 ## Indicators
 
 Every action shows that it happened:
-- **Finger down (or space):** everything but the number hides and it reads 0.00 in red until held long enough. On the
-  phone this waits 0.15 s, so a tap or a swipe never flashes it. Moving the finger cancels it straight back to normal.
-- **Ready:** the 0.00 turns green: let go and the clock starts. No bar and no words while holding.
+- **Finger down (or space):** everything but the number hides and it reads 0.00 in red at once, until held long
+  enough. Moving the finger while it's red makes it a swipe and brings everything back.
+- **Ready:** the 0.00 turns green: let go and the clock starts. From green nothing cancels the start: not the finger
+  sliding as it lifts, not the phone taking the touch away. Touches in the first half second don't stop the clock. No bar and no words while holding.
 - **Solving:** everything but the number hides; "Tap anywhere to stop" stays faint under it.
 - **Stopped:** the time gives a small bump. A +2 or DNF is written under the time ("+2 penalty · was 12.34").
 - **Swipes:** with no solve showing (0.00) only right (new scramble) does anything. The time follows the finger; a label shows what letting go will do and fills with colour once the
   slide is far enough.
 - **Sync:** a small pill top right on the Timer: Syncing (blinking), Synced (green), Offline / Sync problem (amber).
+- **Swipe left:** a short one brings up the Delete button, a long one (160 px, the label turns red) deletes at once.
 - **Deletes:** a dark toast with Undo for a few seconds. Session changes and copies get a toast too.
 - **Presses:** buttons dim while held, cards darken a shade; the lit tab moves at once.
 

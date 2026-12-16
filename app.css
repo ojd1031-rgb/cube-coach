@@ -60,12 +60,12 @@ h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.025em; }
   transition: opacity .2s; }  /* the lit tab moves at once: no fade */
 #tabbar button.on { background: #fff; color: var(--ink); }
 #tabbar svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-body.live #tabbar { opacity: 0; pointer-events: none; transition: none; }
+body.live #tabbar { opacity: 0; pointer-events: none; }
 
 /* ---- Timer */
 #timer { display: flex; flex-direction: column; padding: calc(var(--top) + 8px) var(--pad) var(--foot); touch-action: none; }
 .chrome { transition: opacity .15s; }
-body.live .chrome { opacity: 0; pointer-events: none; transition: none; }
+body.live .chrome { opacity: 0; pointer-events: none; transition: opacity .07s; }
 #top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #sess { min-width: 0; max-width: 64%; height: 34px; padding: 0 16px; font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
 #sync { display: none; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 13px;

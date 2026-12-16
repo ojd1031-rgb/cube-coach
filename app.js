@@ -415,9 +415,7 @@ function renderBar() {
     : `<b>${fmtSolve(last)}</b>` + seg("bar", ["OK", "+2", DNF], { "": "OK", "+2": "+2", DNF }[last.penalty || ""]);
   el.classList.add("on");
 }
-// a finger rests this long before the screen goes bare and red, so a tap or the start of a swipe never flashes it
-const HOLD_SHOW = 150;
-let showFrom = 0;
+let showFrom = 0;  // when a held finger turns the screen bare and red: at once, unless it turns out to be a swipe
 // an iPhone can restart the page at any moment (short of memory, or the screen locked). The running solve is written
 // down the moment it starts, so the page comes back with the clock still going instead of at 0.00
 const RUN = "cc:running";
@@ -516,7 +514,8 @@ function stopAt(t) {
 }
 
 // a finger on the timer: hold until green and let go to start; slide it to swipe (the number follows it)
-const SWIPE = 64, MOVE = 12;  // px: how far a swipe must go, and how far a finger may drift while holding
+const SWIPE = 64, MOVE = 12, FAR = 160;  // px: how far a swipe must go, how far a finger may drift before it is one, and
+                                         // how far left deletes straight away instead of showing the button
 const slides = { left: $("sl-left"), right: $("sl-right"), up: $("sl-up"), down: $("sl-down") };
 const LABEL = { newscr: "left", askdel: "right", askpen: "up", showlast: "down" };
 let touch = null, showTimer = 0, readyTimer = 0;
@@ -533,7 +532,7 @@ function slideTo(dx, dy) {
   for (const [k, el] of Object.entries(slides)) {
     const on = act && LABEL[act] === k;
     el.style.opacity = on ? Math.min(1, a / SWIPE) : 0;
-    el.classList.toggle("go", !!on && a >= SWIPE);
+    el.classList.toggle("go", !!on && a >= (act === "askdel" ? FAR : SWIPE));
   }
 }
 function slideBack() {
@@ -559,23 +558,28 @@ document.addEventListener("pointerdown", e => {  // while solving, a touch anywh
   if (tm.state !== "running") return;
   e.preventDefault();
   e.stopPropagation();
+  if (performance.now() - tm.start < 500) return;  // a second finger or a palm brushing by as the hands leave: not a stop
   stoppedAt = performance.now();
   stopAt(when_(e));
 }, true);
 document.addEventListener("pointerup", e => {
   if (tm.state === "stopped" && (!touch || e.pointerId !== touch.id)) { tm.release(when_(e)); paint(); }
 }, true);
+timerEl.addEventListener("touchstart", e => {  // the iPhone's own long press would take a long hold away from the timer
+  if (e.cancelable && !e.target.closest("button")) e.preventDefault();
+}, { passive: false });
 timerEl.addEventListener("pointerdown", e => {
   if (e.button > 0 || touch || tm.state === "stopped" || ui.layers.length) return;
   if (e.target.closest("button")) return;  // the session pill and the bar's buttons are buttons
   touch = { id: e.pointerId, x: e.clientX, y: e.clientY, onScr: !!e.target.closest("#scr"), swiping: false, axis: null };
   try { timerEl.setPointerCapture(e.pointerId); } catch (err) {}
-  hold(when_(e), HOLD_SHOW);
+  hold(when_(e), touch.onScr ? 150 : 0);  // on the scramble it waits a moment: that's where double taps go
 });
 timerEl.addEventListener("pointermove", e => {
   if (!touch || e.pointerId !== touch.id) return;
+  if (!touch.swiping && tm.phase(when_(e)) === "ready") return;  // green is a promise: lifting off to grab the cube always
+                                                                 // drags the finger a little, and that must never cancel it
   const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-  if (!touch.swiping && when_(e) < showFrom && Math.hypot(dx, dy) > 4) showFrom = Infinity;  // a slow swipe starting: no red
   if (!touch.swiping && Math.max(Math.abs(dx), Math.abs(dy)) > MOVE) {  // a slide, not a hold: never starts the timer
     touch.swiping = true;
     touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
@@ -593,7 +597,8 @@ timerEl.addEventListener("pointerup", e => {
   if (was.swiping) {
     const act = swipeAction(dx, dy, was.axis), far = Math.abs(was.axis === "x" ? dx : dy) >= SWIPE;
     slideBack();
-    if (act && far) doAct(act);
+    if (act === "askdel" && -dx >= FAR) doAct("bar", "delete");  // all the way: gone (the toast has Undo)
+    else if (act && far) doAct(act);
     paint();
     return;
   }
@@ -602,14 +607,26 @@ timerEl.addEventListener("pointerup", e => {
   paint(t);
   startLoop();
 });
-timerEl.addEventListener("pointercancel", e => {  // the phone took the touch (a call, a system swipe): never start
+timerEl.addEventListener("pointercancel", e => {  // the phone took the touch away (a palm, a system swipe)
   if (!touch || e.pointerId !== touch.id) return;
+  const t = when_(e), green = !touch.swiping && tm.phase(t) === "ready";
   touch = null;
+  if (green) { tm.release(t); paint(t); startLoop(); return; }  // it was green: that start counts
   tm.unhold();
   clearTimeout(readyTimer);
   slideBack();
   paint();
 });
+document.addEventListener("touchend", e => {  // every finger is up but its pointerup never came: don't sit on green forever
+  if (!touch || e.touches.length) return;
+  const was = touch, t = when_(e);
+  setTimeout(() => {
+    if (touch !== was) return;
+    touch = null;
+    if (!was.swiping && tm.phase(t) === "ready") tm.release(t); else tm.unhold();
+    slideBack(); paint(); startLoop();
+  }, 50);
+}, true);
 let scrTap = -1e9;
 function tapScramble(t) {  // two quick taps on the scramble make a new one
   if (t - scrTap < 400) { scrTap = -1e9; doAct("newscr"); }
